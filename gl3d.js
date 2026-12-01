@@ -15,6 +15,10 @@
     resize: null,
     buildWorld: null,
     showMenu: null,
+    setMenuStage: null,
+    setShipyardView: null,
+    setQualityMode: null,
+    getQualityMode: null,
     renderGame: null,
     renderMenu: null,
     project: null,
@@ -53,9 +57,13 @@
   };
   const V = {
     w: 1, h: 1, dpr: 1, aspect: 1,
-    fov: 38,
-    camDist: 1280,
-    camTilt: 0.33,     // radians away from straight down
+    // 近距离第三人称追尾视角（TPS）
+    fov: 55,
+    menuFov: 38,
+    camDist: 114,      // 相机落后船体的距离
+    camHeight: 44,     // 相机离地高度
+    camLook: 148,      // 视线落点在船头前方的距离
+    camLookY: 4,
     pixelScale: 1,
   };
   const S = {
@@ -88,6 +96,11 @@
   }
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
+  const wrapAngle = (a) => {
+    a = (a + Math.PI) % (Math.PI * 2);
+    if (a < 0) a += Math.PI * 2;
+    return a - Math.PI;
+  };
 
   function hash3(x, y, z) {
     let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
@@ -416,16 +429,17 @@
     const hullMap = TEX.hull;
     MAT = {
       hull: new T.MeshPhysicalMaterial({
-        color: 0x51687c, map: hullMap, metalness: 0.58, roughness: 0.37,
-        clearcoat: 0.55, clearcoatRoughness: 0.2, envMapIntensity: 1.15,
+        color: 0x51687c, map: hullMap, bumpMap: hullMap, bumpScale: 0.3,
+        metalness: 0.5, roughness: 0.52,
+        clearcoat: 0.55, clearcoatRoughness: 0.26, envMapIntensity: 0.8,
       }),
       hullLight: new T.MeshStandardMaterial({
-        color: 0x7c93a4, map: hullMap, metalness: 0.62, roughness: 0.38,
-        envMapIntensity: 1.15,
+        color: 0x7c93a4, map: hullMap, bumpMap: hullMap, bumpScale: 0.26,
+        metalness: 0.55, roughness: 0.5, envMapIntensity: 0.8,
       }),
       hullDark: new T.MeshStandardMaterial({
-        color: 0x1d2833, map: hullMap, metalness: 0.78, roughness: 0.48,
-        envMapIntensity: 0.9,
+        color: 0x1d2833, map: hullMap, bumpMap: hullMap, bumpScale: 0.4,
+        metalness: 0.78, roughness: 0.48, envMapIntensity: 0.9,
       }),
       steel: new T.MeshStandardMaterial({
         color: 0x8fa5b6, metalness: 0.96, roughness: 0.24, envMapIntensity: 1.5,
@@ -439,8 +453,8 @@
         metalness: 0.5, roughness: 0.28,
       }),
       wing: new T.MeshPhysicalMaterial({
-        color: 0x40586c, metalness: 0.52, roughness: 0.38, envMapIntensity: 1.2,
-        clearcoat: 0.5, clearcoatRoughness: 0.22,
+        color: 0x40586c, metalness: 0.5, roughness: 0.54, envMapIntensity: 0.8,
+        clearcoat: 0.5, clearcoatRoughness: 0.26,
       }),
       wingLight: new T.MeshStandardMaterial({
         color: 0x3d5062, metalness: 0.7, roughness: 0.4, envMapIntensity: 1.05,
@@ -484,8 +498,50 @@
         color: 0x170610, emissive: COL.rose, emissiveIntensity: 2.8,
         metalness: 0.2, roughness: 0.35,
       }),
+      // ---- extra palette for the upgraded hard-surface models ----
+      hullPale: new T.MeshPhysicalMaterial({
+        color: 0xd7dee6, map: hullMap, bumpMap: hullMap, bumpScale: 0.28,
+        metalness: 0.32, roughness: 0.46, clearcoat: 0.28, clearcoatRoughness: 0.4,
+        envMapIntensity: 1.0,
+      }),
+      hullGun: new T.MeshPhysicalMaterial({
+        color: 0x39434f, map: hullMap, bumpMap: hullMap, bumpScale: 0.34,
+        metalness: 0.78, roughness: 0.4, clearcoat: 0.18, clearcoatRoughness: 0.5,
+        envMapIntensity: 1.15,
+      }),
+      hullCarbon: new T.MeshStandardMaterial({
+        color: 0x10151b, map: hullMap, bumpMap: hullMap, bumpScale: 0.5,
+        metalness: 0.45, roughness: 0.68, envMapIntensity: 0.75,
+      }),
+      hullBone: new T.MeshPhysicalMaterial({
+        color: 0xb8c2cb, map: hullMap, bumpMap: hullMap, bumpScale: 0.22,
+        metalness: 0.2, roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.55,
+        envMapIntensity: 0.9,
+      }),
+      copper: new T.MeshStandardMaterial({
+        color: 0xa96a41, metalness: 0.95, roughness: 0.32, envMapIntensity: 1.35,
+      }),
+      ceramic: new T.MeshPhysicalMaterial({
+        color: 0xe8ecef, metalness: 0.05, roughness: 0.34, clearcoat: 0.6,
+        clearcoatRoughness: 0.2, envMapIntensity: 1.0,
+      }),
+      windowWarm: new T.MeshStandardMaterial({
+        color: 0x1a0f06, emissive: 0xffc67a, emissiveIntensity: 2.4,
+        metalness: 0.1, roughness: 0.45,
+      }),
+      windowCool: new T.MeshStandardMaterial({
+        color: 0x06141c, emissive: 0x9fe8ff, emissiveIntensity: 2.6,
+        metalness: 0.1, roughness: 0.4,
+      }),
+      windowDeep: new T.MeshStandardMaterial({
+        color: 0x081018, emissive: 0x3f8fbf, emissiveIntensity: 1.1,
+        metalness: 0.2, roughness: 0.4,
+      }),
+      engineCyan: new T.MeshBasicMaterial({ color: 0x8df1ff }),
       navRed: new T.MeshBasicMaterial({ color: 0xff5470 }),
       navGreen: new T.MeshBasicMaterial({ color: 0x6dffb0 }),
+      navWhite: new T.MeshBasicMaterial({ color: 0xf3f7ff }),
+
     };
   }
 
@@ -496,14 +552,29 @@
   let sceneRT, bloomA, bloomB;
   let quadScene, quadCam, quadMesh;
   let brightMat, blurMat, compMat;
-  let worldGroup, menuGroup, lightRig, keyLight, rimLight, fillLight, hemiLight;
-  let shipLight, stationLight, menuFill;
+  let worldGroup, menuGroup, stageGroup, lightRig, keyLight, rimLight, fillLight, hemiLight, bellyLight;
+  let shipLight, stationLight, menuFill, menuRim, menuKey, menuHead, menuShipLight, galleryLamp, sunGroup;
   let ready = false;
+
+  // 追尾相机的平滑状态
+  const camState = {
+    yaw: 0,
+    pos: new T.Vector3(),
+    look: new T.Vector3(),
+    clip: 1,
+    ready: false,
+  };
+  const camDesired = new T.Vector3();
+  let postSpeed = 0;
+  const camAim = new T.Vector3();
 
   function init(opts) {
     api.coarse = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     S.view = opts.view;
     S.world = opts.world || 7200;
+    try {
+      perfLocked = new URLSearchParams(location.search).has('hq');
+    } catch (e) { perfLocked = false; }
     S.view && (V.w = S.view.w, V.h = S.view.h);
 
     renderer = new T.WebGLRenderer({
@@ -519,8 +590,9 @@
     renderer.autoClear = false;
     renderer.setClearColor(0x02040a, 1);
     renderer.debug.checkShaderErrors = true;
+    renderer.info.autoReset = false;
 
-    camera = new T.PerspectiveCamera(V.fov, 1, 5, 20000);
+    camera = new T.PerspectiveCamera(V.fov, 1, 1.5, 20000);
 
     scene = new T.Scene();
     scene.fog = new T.FogExp2(0x03060d, 0.00019);
@@ -530,25 +602,58 @@
 
     worldGroup = new T.Group();
     menuGroup = new T.Group();
-    scene.add(worldGroup, menuGroup);
+    stageGroup = new T.Group();
+    stageGroup.visible = false;
+    scene.add(worldGroup, menuGroup, stageGroup);
 
     lightRig = new T.Group();
     scene.add(lightRig);
-    hemiLight = new T.HemisphereLight(0x9cc8ff, 0x05060c, 0.68);
-    keyLight = new T.DirectionalLight(0xffe2c4, 2.9);
-    keyLight.position.set(-560, 880, 560);
-    rimLight = new T.DirectionalLight(0x7fe6ff, 1.35);
-    rimLight.position.set(620, 320, -620);
-    fillLight = new T.DirectionalLight(0x5a7bff, 0.55);
-    fillLight.position.set(420, -180, 520);
-    lightRig.add(hemiLight, keyLight, keyLight.target, rimLight, rimLight.target, fillLight, fillLight.target);
+    hemiLight = new T.HemisphereLight(0x9cc8ff, 0x080a10, 0.62);
+    keyLight = new T.DirectionalLight(0xffdfbb, 3.1);
+    keyLight.position.set(-700, 900, 520);
+    rimLight = new T.DirectionalLight(0x8ce9ff, 1.95);
+    rimLight.position.set(700, 260, -640);
+    fillLight = new T.DirectionalLight(0x4a6cff, 0.62);
+    fillLight.position.set(500, -220, 480);
+    bellyLight = new T.DirectionalLight(0x2a4f8a, 0.5);
+    bellyLight.position.set(-300, -420, -500);
+    lightRig.add(hemiLight, keyLight, keyLight.target, rimLight, rimLight.target,
+      fillLight, fillLight.target, bellyLight, bellyLight.target);
 
     shipLight = new T.PointLight(0x66ddff, 2.4, 260, 2);
     stationLight = new T.PointLight(0x7fe6ff, 0, 700, 2);
     menuFill = new T.DirectionalLight(0xbfe6ff, 0);
     menuFill.position.set(-120, 380, 900);
     menuFill.target.position.set(-120, 0, 0);
-    scene.add(shipLight, stationLight, menuFill, menuFill.target);
+    menuRim = new T.DirectionalLight(0x8fd6ff, 0);
+    menuRim.position.set(-700, 220, -520);
+    menuRim.target.position.set(-150, 40, 100);
+    menuKey = new T.DirectionalLight(0xffe1bb, 0);
+    menuKey.position.set(-260, 420, 780);
+    menuKey.target.position.set(-150, 40, 120);
+    menuHead = new T.DirectionalLight(0xd8e8ff, 0);
+    menuHead.position.set(-142, 52, 620);
+    menuHead.target.position.set(-142, 52, 132);
+    lightRig.add(menuRim, menuRim.target, menuKey, menuKey.target, menuHead, menuHead.target);
+    // 标题画面的近距离补光：只在菜单亮起，让远洋舰的甲板材质能被看见
+    menuShipLight = new T.PointLight(0xf2e4cf, 0, 520, 2);
+    menuShipLight.position.set(-40, 150, 300);
+    scene.add(menuShipLight);
+    galleryLamp = new T.DirectionalLight(0xdbeeff, 0);
+    galleryLamp.position.set(0, 120, 300);
+    galleryLamp.target.position.set(0, 0, 0);
+    scene.add(shipLight, stationLight, menuFill, menuFill.target, galleryLamp, galleryLamp.target);
+
+    // 远处的恒星：给场景一个明确的光源方向，也让转向时有“太阳”入画
+    sunGroup = new T.Group();
+    const sunDir = new T.Vector3(-700, 900, 520).normalize();
+    const sunA = makeGlowSprite(0xffe7c6, 2300, 0.30);
+    const sunB = makeGlowSprite(0xfff4e2, 820, 0.85);
+    const sunC = makeGlowSprite(0xbfe4ff, 1, 0.10);
+    sunC.scale.set(7600, 420, 1);
+    sunGroup.add(sunA, sunB, sunC);
+    sunGroup.position.copy(sunDir).multiplyScalar(9200);
+    lightRig.add(sunGroup);
 
     buildBackground();
     buildPost();
@@ -560,37 +665,56 @@
     ready = true;
     api._debug = {
       renderer, scene, camera, bgMat, compMat, sceneRT, bloomA, V, menuPlanetMat, menuGroup,
-      worldGroup, menuGroup, MAT, TEX,
-      setBg(on) { bgMat.uniforms.uNebA.value = on ? TEX.nebA : null; },
+      worldGroup, menuGroup, MAT, TEX, camState,
+      setBg(on) { if (bgMat.uniforms.uNebA) bgMat.uniforms.uNebA.value = on ? TEX.nebA : null; },
     };
     return true;
   }
   api.init = init;
 
+  let skyExt = null;
+
   function buildEnvironment() {
-    // equirectangular gradient + two soft light blobs for metal reflections
-    const W = 1024, H = 512;
-    const c = makeCanvas(W, H);
-    const x = c.getContext('2d');
-    const g = x.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#16283f');
-    g.addColorStop(0.42, '#0a1220');
-    g.addColorStop(0.62, '#04070d');
-    g.addColorStop(1, '#010204');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    const blob = (px, py, r, col) => {
-      const gg = x.createRadialGradient(px, py, 0, px, py, r);
-      gg.addColorStop(0, col);
-      gg.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = gg;
-      x.fillRect(px - r, py - r, r * 2, r * 2);
-    };
-    x.globalCompositeOperation = 'lighter';
-    blob(W * 0.18, H * 0.28, 160, 'rgba(255,240,225,1)');
-    blob(W * 0.72, H * 0.38, 150, 'rgba(110,200,255,.55)');
-    blob(W * 0.46, H * 0.66, 240, 'rgba(255,170,120,.35)');
-    x.globalCompositeOperation = 'source-over';
-    const tex = canvasTexture(c, true);
+    // Optional external sky module also supplies the IBL environment map.
+    const skyFn = externalModel('sky');
+    if (skyFn) {
+      try {
+        skyExt = skyFn(modelKit());
+        if (skyExt && !skyExt.material) skyExt = null;
+      } catch (err) {
+        console.error('[spacesong] sky model failed; using built-in sky:', err);
+        skyExt = null;
+      }
+    }
+
+    let tex;
+    if (skyExt && skyExt.env && skyExt.env.isTexture) {
+      tex = skyExt.env;
+    } else {
+      // equirectangular gradient + two soft light blobs for metal reflections
+      const W = 1024, H = 512;
+      const c = makeCanvas(W, H);
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#16283f');
+      g.addColorStop(0.42, '#0a1220');
+      g.addColorStop(0.62, '#04070d');
+      g.addColorStop(1, '#010204');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const blob = (px, py, r, col) => {
+        const gg = x.createRadialGradient(px, py, 0, px, py, r);
+        gg.addColorStop(0, col);
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = gg;
+        x.fillRect(px - r, py - r, r * 2, r * 2);
+      };
+      x.globalCompositeOperation = 'lighter';
+      blob(W * 0.18, H * 0.28, 160, 'rgba(255,240,225,1)');
+      blob(W * 0.72, H * 0.38, 150, 'rgba(110,200,255,.55)');
+      blob(W * 0.46, H * 0.66, 240, 'rgba(255,170,120,.35)');
+      x.globalCompositeOperation = 'source-over';
+      tex = canvasTexture(c, true);
+    }
     tex.mapping = T.EquirectangularReflectionMapping;
     const pmrem = new T.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
@@ -603,6 +727,15 @@
   function buildBackground() {
     bgScene = new T.Scene();
     bgCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    if (skyExt && skyExt.material) {
+      bgMat = skyExt.material;
+      bgMat.depthTest = false;
+      bgMat.depthWrite = false;
+      const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), bgMat);
+      mesh.frustumCulled = false;
+      bgScene.add(mesh);
+      return;
+    }
     bgMat = new T.ShaderMaterial({
       uniforms: {
         uNebA: { value: TEX.nebA },
@@ -610,6 +743,7 @@
         uStars: { value: TEX.starsA },
         uStarsB: { value: TEX.starsB },
         uCam: { value: new T.Vector2(0, 0) },
+        uYaw: { value: 0 },
         uTime: { value: 0 },
         uAspect: { value: 1 },
         uBg: { value: 1 },
@@ -622,10 +756,11 @@
         precision highp float;
         uniform sampler2D uNebA, uNebB, uStars, uStarsB;
         uniform vec2 uCam;
-        uniform float uTime, uAspect, uBg;
+        uniform float uTime, uAspect, uBg, uYaw;
         varying vec2 vUv;
 
         vec3 s2l(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
+        vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c) * p; }
         void main(){
           vec2 p = vUv - .5;
           p.x *= uAspect;
@@ -633,13 +768,16 @@
           float radial = length(p);
           col += vec3(0.012, 0.022, 0.05) * smoothstep(0.95, 0.05, radial);
 
-          vec2 uvA = vec2(0.06 + vUv.x * 0.88, 0.06 + vUv.y * 0.88) + uCam * 0.020 + vec2(uTime*0.0011, uTime*0.0006);
-          vec2 uvB = vUv * 0.96 + vec2(0.02) - uCam * 0.035 + vec2(-uTime*0.0016, uTime*0.0009);
+          // 星云不整张旋转（避免出现贴图边缘），只做与航向有关的轻微视差
+          vec2 yawPan = vec2(sin(uYaw), cos(uYaw) - 1.0) * 0.014;
+          vec2 uvA = vec2(0.06 + vUv.x * 0.88, 0.06 + vUv.y * 0.88) + yawPan + uCam * 0.020 + vec2(uTime*0.0011, uTime*0.0006);
+          vec2 uvB = vUv * 0.96 + vec2(0.02) - yawPan + uCam * 0.030 + vec2(-uTime*0.0016, uTime*0.0009);
           col += s2l(texture2D(uNebA, uvA).rgb) * 1.25;
           col += s2l(texture2D(uNebB, uvB).rgb) * 0.9;
 
-          vec2 suv = vUv * 1.45 + uCam * 0.06 + vec2(uTime*0.0007, 0.0);
-          vec2 suvB = vUv * 0.92 - uCam * 0.035;
+          // 星空随相机转向旋转，远近两层速度不同，形成视差
+          vec2 suv = (rot2(vUv - .5, uYaw) + .5) * 1.45 + uCam * 0.06 + vec2(uTime*0.0007, 0.0);
+          vec2 suvB = (rot2(vUv - .5, uYaw * 0.78) + .5) * 0.92 + uCam * 0.02;
           float tw = 0.82 + 0.18 * sin(uTime * 1.7 + vUv.x * 37.0 + vUv.y * 21.0);
           col += s2l(texture2D(uStars, suv).rgb) * 1.15 * tw;
           col += s2l(texture2D(uStarsB, suvB).rgb) * 1.75;
@@ -682,7 +820,7 @@
       void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
     `;
     brightMat = new T.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, uThreshold: { value: 1.0 }, uKnee: { value: 0.55 } },
+      uniforms: { tDiffuse: { value: null }, uThreshold: { value: 1.45 }, uKnee: { value: 0.6 } },
       vertexShader: quadVert,
       fragmentShader: `
         precision highp float;
@@ -721,16 +859,18 @@
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
-        uExposure: { value: 1.02 },
-        uBloom: { value: 0.85 },
+        uExposure: { value: 1.0 },
+        uBloom: { value: 0.8 },
         uTime: { value: 0 },
+        uSpeed: { value: 0 },
         uRes: { value: new T.Vector2(1, 1) },
+        uWarm: { value: 0 },
       },
       vertexShader: quadVert,
       fragmentShader: `
         precision highp float;
         uniform sampler2D tScene, tBloom;
-        uniform float uExposure, uBloom, uTime;
+        uniform float uExposure, uBloom, uTime, uSpeed, uWarm;
         uniform vec2 uRes;
         varying vec2 vUv;
         vec3 aces(vec3 x){
@@ -738,17 +878,52 @@
         }
         float hash21(vec2 p){ p = fract(p*vec2(123.34,345.45)); p += dot(p,p+34.345); return fract(p.x*p.y); }
         void main(){
-          vec3 col = texture2D(tScene, vUv).rgb;
-          vec3 bloom = texture2D(tBloom, vUv).rgb;
+          vec2 uv = vUv;
+          vec2 q = uv - .5;
+          float r2 = dot(q, q);
+          float edge = smoothstep(0.02, 0.42, r2);
+
+          // 径向色差：边缘更明显，速度越快越强
+          float ca = (0.00016 + uSpeed * 0.0009) * (0.2 + edge);
+          vec2 dir = normalize(q + vec2(1e-5)) * ca;
+          vec3 col;
+          col.r = texture2D(tScene, uv - dir).r;
+          col.g = texture2D(tScene, uv).g;
+          col.b = texture2D(tScene, uv + dir).b;
+
+          // 高速时边缘轻微径向拉伸，制造“冲过去”的感觉
+          vec3 stretch = texture2D(tScene, uv - q * (0.0035 + uSpeed * 0.016)).rgb;
+          col = mix(col, stretch, 0.06 + uSpeed * 0.3);
+
+          // 泛光：本层 + 宽半径横向拉丝
+          vec3 bloom = texture2D(tBloom, uv).rgb * 0.62;
+          bloom += texture2D(tBloom, uv + vec2(0.004, 0.0)).rgb * 0.085;
+          bloom += texture2D(tBloom, uv - vec2(0.004, 0.0)).rgb * 0.085;
+          bloom += texture2D(tBloom, uv + vec2(0.013, 0.0015)).rgb * 0.065;
+          bloom += texture2D(tBloom, uv - vec2(0.013, 0.0015)).rgb * 0.065;
+          bloom += texture2D(tBloom, uv + vec2(0.030, 0.0)).rgb * 0.035;
+          bloom += texture2D(tBloom, uv - vec2(0.030, 0.0)).rgb * 0.035;
           col += bloom * uBloom;
+
           col *= uExposure;
           col = aces(col);
-          col = pow(col, vec3(0.454545));
-          vec2 q = vUv - .5;
-          float vig = smoothstep(0.94, 0.22, length(q*vec2(1.05,1.0)));
-          col *= mix(0.52, 1.0, vig);
-          col += (hash21(vUv*uRes + uTime) - .5) * 0.012;
-          gl_FragColor = vec4(col, 1.0);
+
+          // 轻微色温：暖色高光 + 冷色阴影
+          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          col += vec3(0.024, 0.046, 0.070) * (1.0 - smoothstep(0.0, 0.42, lum)) * 0.075;
+          col += vec3(0.050, 0.020, -0.010) * smoothstep(0.45, 1.0, lum) * (0.55 + uWarm * 0.4);
+          col = mix(vec3(lum), col, 1.045);
+          col = pow(max(col, vec3(0.0)), vec3(0.454545));
+          col = clamp((col - 0.5) * 1.045 + 0.5, 0.0, 1.0);
+
+          // 暗角 + 极淡的冷色边缘（轻一点，别把星云压成圆顶）
+          float vig = smoothstep(1.25, 0.25, length(q * vec2(1.02, 1.0)));
+          col *= mix(0.62, 1.0, vig);
+          col += vec3(0.003, 0.006, 0.010) * (1.0 - vig);
+          // 颗粒
+          float grain = hash21(vUv * uRes * 0.7 + fract(uTime) * 91.7) - 0.5;
+          col += grain * 0.014;
+          gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
         }
       `,
       depthTest: false, depthWrite: false,
@@ -767,9 +942,7 @@
     camera.fov = V.fov;
     camera.updateProjectionMatrix();
 
-    // match the 2D framing: visible world height = h / view.zoom
-    const worldH = v.h / v.zoom;
-    V.camDist = (worldH * 0.5) / Math.tan((V.fov * Math.PI / 180) / 2) * 0.8;
+    // 粒子在世界空间里的尺寸换算成像素
     V.pixelScale = (v.h * V.dpr) / (2 * Math.tan((V.fov * Math.PI / 180) / 2));
 
     const size = renderer.getDrawingBufferSize(new T.Vector2());
@@ -824,13 +997,108 @@
     return m;
   }
 
+  /* ------------------------------------------------------------------ *
+   *  model kit
+   *  Optional modules loaded from models/*.js extend the renderer. They get
+   *  this kit and must return a THREE.Group with the documented userData
+   *  contract (see models/README.md). If a module is missing or throws, the
+   *  built-in procedural model below is used instead.
+   * ------------------------------------------------------------------ */
+  function roundedRectShape(w, h, r) {
+    const s = new T.Shape();
+    const x = -w / 2, y = -h / 2;
+    r = Math.max(0.0001, Math.min(r, Math.min(w, h) / 2 - 0.0001));
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y);
+    s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h);
+    s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r);
+    s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+
+  // chamfered / rounded box: the workhorse for hard-surface detail
+  function chamferBoxGeo(w, h, d, r) {
+    r = Math.max(0.001, Math.min(r == null ? 0.16 : r, Math.min(w, h, d) * 0.45));
+    const key = 'cb:' + w.toFixed(3) + ':' + h.toFixed(3) + ':' + d.toFixed(3) + ':' + r.toFixed(3);
+    return cached(key, () => {
+      const shape = roundedRectShape(w - r * 2, h - r * 2, Math.min(w, h) * 0.14);
+      const geo = new T.ExtrudeGeometry(shape, {
+        depth: Math.max(0.002, d - r * 2),
+        bevelEnabled: true,
+        bevelThickness: r,
+        bevelSize: r,
+        bevelSegments: 2,
+        curveSegments: 3,
+      });
+      geo.translate(0, 0, -(d / 2 - r));
+      geo.computeVertexNormals();
+      return geo;
+    });
+  }
+
+  function chamfer(w, h, d, mat, r) {
+    return new T.Mesh(chamferBoxGeo(w, h, d, r), mat);
+  }
+
+  function emissiveMat(color, intensity, opts) {
+    const m = new T.MeshStandardMaterial(Object.assign({
+      color: 0x05090e,
+      emissive: color,
+      emissiveIntensity: intensity == null ? 2.2 : intensity,
+      metalness: 0.25,
+      roughness: 0.4,
+    }, opts || {}));
+    m.userData.owned = true;
+    return m;
+  }
+
+  // A single reusable kit object handed to the external model modules.
+  function modelKit() {
+    return {
+      T, COL, V, MAT, TEX,
+      box, addBeam, cached, makeGlowSprite, loftHull, seeded, clamp, lerp, wrapAngle,
+      noise3, fbm3, makeCanvas, canvasTexture, glowTexture,
+      roundedRectShape, chamferBoxGeo, chamfer, emissiveMat,
+      renderer, scene, camera,
+      shipLight, stationLight,
+      time: () => S.time,
+    };
+  }
+
+  function externalModel(name) {
+    const M = window.SpacesongModels;
+    const fn = M && M[name];
+    return typeof fn === 'function' ? fn : null;
+  }
+
+  function callModel(name, args) {
+    const fn = externalModel(name);
+    if (!fn) return null;
+    try {
+      const out = fn.apply(null, [modelKit()].concat(args || []));
+      if (out && out.isObject3D) return out;
+      console.error('[spacesong] model "' + name + '" did not return an Object3D');
+    } catch (err) {
+      console.error('[spacesong] model "' + name + '" failed; using built-in model:', err);
+    }
+    return null;
+  }
+
   function project(x, z) {
+    // 相机空间中 z < 0 才在镜头前方，背后目标不能直接用投影坐标
+    tmpV2.set(x, 2, z).applyMatrix4(camera.matrixWorldInverse);
+    const behind = tmpV2.z > -camera.near;
     tmpV.set(x, 2, z).project(camera);
-    const visible = tmpV.z < 1 && tmpV.z > -1;
+    const visible = !behind && tmpV.z < 1 && tmpV.z > -1;
     return {
       x: (tmpV.x * 0.5 + 0.5) * V.w,
       y: (-tmpV.y * 0.5 + 0.5) * V.h,
       visible: visible && tmpV.x > -1.35 && tmpV.x < 1.35 && tmpV.y > -1.35 && tmpV.y < 1.35,
+      behind,
     };
   }
   api.project = project;
@@ -909,6 +1177,8 @@
 
   function buildShipModel(opts) {
     opts = opts || {};
+    const ext = callModel('ship', [opts]);
+    if (ext) return ext;
     const root = new T.Group();
     const bank = new T.Group();
     root.add(bank);
@@ -1149,7 +1419,7 @@
     noseSensor.position.set(24.4, 0.1, 0);
     bank.add(noseSensor);
 
-    const glowCore = makeGlowSprite(0x7fe6ff, 54, 0.05);
+    const glowCore = makeGlowSprite(0x7fe6ff, 54, 0.015);
     root.add(glowCore);
 
     // antenna
@@ -1222,6 +1492,8 @@
   const ORE_GEO = new T.OctahedronGeometry(1, 0);
 
   function buildAsteroid(a, index) {
+    const ext = callModel('asteroid', [a, index]);
+    if (ext) return ext;
     if (!AST_VARIANTS) {
       AST_VARIANTS = [];
       for (let i = 0; i < 8; i++) AST_VARIANTS.push(makeAsteroidVariant(11 + i * 97));
@@ -1255,6 +1527,8 @@
    *  station
    * ------------------------------------------------------------------ */
   function buildStation(s) {
+    const ext = callModel('station', [s]);
+    if (ext) return ext;
     const g = new T.Group();
     const ringG = new T.Group();
     g.add(ringG);
@@ -1346,6 +1620,8 @@
    *  beacon
    * ------------------------------------------------------------------ */
   function buildBeacon(b, index) {
+    const ext = callModel('beacon', [b, index]);
+    if (ext) return ext;
     const g = new T.Group();
     const base = new T.Mesh(cached('bcBase', () => new T.CylinderGeometry(17, 22, 3.2, 6)), MAT.hullDark);
     base.position.y = 1.6;
@@ -1442,7 +1718,57 @@
   /* ------------------------------------------------------------------ *
    *  gate
    * ------------------------------------------------------------------ */
+  function buildSimpleGate(gt) {
+    const g = new T.Group();
+    const openColor = 0x9a6bff;
+    const shutColor = 0xffa14f;
+    const ringMat = emissiveMat(shutColor, 1.4, { metalness: 0.7, roughness: 0.3 });
+    ringMat.userData.owned = true;
+    const rings = [];
+    [140, 104, 68].forEach((r, i) => {
+      const geo = new T.TorusGeometry(r, i === 0 ? 3.6 : 1.8, 8, 80);
+      geo.rotateX(Math.PI / 2);
+      geo.userData.owned = true;
+      const m = new T.Mesh(geo, ringMat);
+      m.position.y = 2.4 + i * 0.5;
+      g.add(m);
+      rings.push(m);
+    });
+    const discMat = new T.MeshBasicMaterial({
+      color: 0x8e6bff, transparent: true, opacity: 0,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+    });
+    discMat.userData.owned = true;
+    const disc = new T.Mesh(new T.CircleGeometry(136, 64), discMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 2.1;
+    g.add(disc);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const pylon = chamfer(5.5, 30, 5.5, MAT.hullDark, 1.1);
+      pylon.geometry.userData.owned = true;
+      pylon.position.set(Math.cos(a) * 150, 15, Math.sin(a) * 150);
+      pylon.rotation.y = -a;
+      g.add(pylon);
+      const tipMat = emissiveMat(0x9a6bff, 1.6);
+      const tip = new T.Mesh(new T.SphereGeometry(1.6, 8, 6), tipMat);
+      tip.geometry.userData.owned = true;
+      tip.position.set(Math.cos(a) * 150, 31, Math.sin(a) * 150);
+      g.add(tip);
+    }
+    const glow = makeGlowSprite(0x8e6bff, 340, 0.10);
+    glow.position.y = 4;
+    g.add(glow);
+    const light = new T.PointLight(0x8e6bff, 0, 620, 2);
+    light.position.y = 18;
+    g.add(light);
+    g.userData.gateSimple = { ringMat, rings, discMat, glow, light, open: 0, shutColor, openColor };
+    return g;
+  }
+
   function buildGate(gt) {
+    const ext = callModel('gate', [gt]);
+    if (ext) return ext;
     const g = new T.Group();
     const ringMat = new T.MeshStandardMaterial({
       color: 0x160f08, emissive: 0xffa14f, emissiveIntensity: 0.55,
@@ -1565,6 +1891,8 @@
   `;
 
   function buildWraith(w) {
+    const ext = callModel('wraith', [w]);
+    if (ext) return ext;
     const g = new T.Group();
     const mat = new T.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uAggro: { value: 0 } },
@@ -1619,6 +1947,7 @@
 
   function updateTendrils(node, w, time) {
     const ud = node.userData.wraith;
+    if (ud && typeof ud.update === 'function') { ud.update(node, w, time); return; }
     const { tpos, tcol, STRANDS, SEGS } = ud;
     for (let s = 0; s < STRANDS; s++) {
       for (let i = 0; i < SEGS; i++) {
@@ -1646,6 +1975,8 @@
    *  derelict / shard / pickups
    * ------------------------------------------------------------------ */
   function buildDerelict(d) {
+    const ext = callModel('derelict', [d]);
+    if (ext) return ext;
     const g = new T.Group();
     const hull = new T.Mesh(cached('derHull', () => {
       const q = new T.CylinderGeometry(15, 11, 42, 10, 1, true, 0, Math.PI * 1.25);
@@ -1685,6 +2016,8 @@
   }
 
   function buildShard(s) {
+    const ext = callModel('shard', [s]);
+    if (ext) return ext;
     const g = new T.Group();
     const geo = cached('iceCrystal', () => new T.OctahedronGeometry(1, 0));
     const rnd = seeded((s.phase * 1000) | 0);
@@ -1714,6 +2047,8 @@
   }
 
   function buildPickup(it) {
+    const ext = callModel('pickup', [it]);
+    if (ext) return ext;
     initPickupMaterials();
     const g = new T.Group();
     if (it.kind === 'ore') {
@@ -1829,15 +2164,225 @@
     }
   }
 
+  // ------------------------------------------------------------------ *
+  //  engine trail: CPU particles rendered as additive points
+  // ------------------------------------------------------------------ *
+  const TRAIL_MAX = 620;
+  let trailPts, trailGeo, trailMat, trailPos, trailAge, trailSizeN, trailCol;
+  const trailList = [];
+  let trailAcc = 0;
+
+  function buildTrail() {
+    trailPos = new Float32Array(TRAIL_MAX * 3);
+    trailAge = new Float32Array(TRAIL_MAX);
+    trailSizeN = new Float32Array(TRAIL_MAX);
+    trailCol = new Float32Array(TRAIL_MAX * 3);
+    trailGeo = new T.BufferGeometry();
+    trailGeo.setAttribute('position', new T.BufferAttribute(trailPos, 3).setUsage(T.DynamicDrawUsage));
+    trailGeo.setAttribute('aAge', new T.BufferAttribute(trailAge, 1).setUsage(T.DynamicDrawUsage));
+    trailGeo.setAttribute('aSize', new T.BufferAttribute(trailSizeN, 1).setUsage(T.DynamicDrawUsage));
+    trailGeo.setAttribute('aColor', new T.BufferAttribute(trailCol, 3).setUsage(T.DynamicDrawUsage));
+    trailGeo.setDrawRange(0, 0);
+    trailGeo.userData.owned = true;
+    trailMat = new T.ShaderMaterial({
+      uniforms: { uScale: { value: 900 } },
+      vertexShader: `
+        attribute float aAge;
+        attribute float aSize;
+        attribute vec3 aColor;
+        uniform float uScale;
+        varying float vA;
+        varying vec3 vC;
+        void main(){
+          vC = aColor;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float dist = max(1.0, -mv.z);
+          gl_PointSize = clamp(aSize * uScale / dist, 1.0, 26.0);
+          vA = pow(max(0.0, 1.0 - aAge), 1.8) * 0.24;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        varying float vA;
+        varying vec3 vC;
+        void main(){
+          float d = length(gl_PointCoord - .5);
+          float a = smoothstep(.5, .02, d);
+          gl_FragColor = vec4(vC * a * vA, 1.0);
+        }
+      `,
+      transparent: true, blending: T.AdditiveBlending, depthWrite: false, depthTest: true,
+    });
+    trailMat.userData.owned = true;
+    trailPts = new T.Points(trailGeo, trailMat);
+    trailPts.frustumCulled = false;
+    trailPts.renderOrder = 4;
+    scene.add(trailPts);
+  }
+
+  function ensureShipAnchors(node) {
+    const ud = node && node.userData && node.userData.ship;
+    if (!ud) return [];
+    if (ud.engineAnchors && ud.engineAnchors.length) return ud.engineAnchors;
+    const anchors = [];
+    [-6.1, 6.1].forEach((z) => {
+      const a = new T.Object3D();
+      a.position.set(-25.2, 0.2, z);
+      ud.bank.add(a);
+      anchors.push(a);
+    });
+    ud.engineAnchors = anchors;
+    return anchors;
+  }
+
+  function updateTrail(dt, g, active, boost) {
+    if (!trailPts) return;
+    const p = g.player;
+    const speed = Math.hypot(p.vx, p.vy);
+    const life = clamp(150 / (speed + 150), 0.18, 0.5);
+    if (active) {
+      const rate = boost ? 900 : 700;
+      trailAcc += dt * rate;
+      const anchors = ensureShipAnchors(shipNode);
+      if (anchors.length) {
+        const rnd = Math.random;
+        while (trailAcc >= 1 && trailList.length < TRAIL_MAX) {
+          trailAcc -= 1;
+          const anc = anchors[(rnd() * anchors.length) | 0];
+          const wp = anc.getWorldPosition(tmpV);
+          const back = 0.55 + rnd() * 0.45;
+          // 沿本帧航迹补间，避免每秒 60 个“粒子团”形成串珠
+          const smear = rnd() * dt;
+          trailList.push({
+            x: wp.x - p.vx * smear + (rnd() - 0.5) * 0.9,
+            y: wp.y + (rnd() - 0.5) * 0.9,
+            z: wp.z - p.vy * smear + (rnd() - 0.5) * 0.9,
+            vx: -Math.cos(p.angle) * (95 + speed * 0.25) * back + (rnd() - 0.5) * 22,
+            vy: (rnd() - 0.5) * 18,
+            vz: -Math.sin(p.angle) * (95 + speed * 0.25) * back + (rnd() - 0.5) * 22,
+            age: rnd() * dt * 1.5,
+            life: life * (0.75 + rnd() * 0.5),
+            size: (boost ? 1.15 : 0.92) * (0.6 + rnd() * 0.7),
+          });
+        }
+      }
+    } else {
+      trailAcc = 0;
+    }
+    if (trailAcc > 3) trailAcc = 3;
+
+    // update + compact
+    let n = 0;
+    for (let i = trailList.length - 1; i >= 0; i--) {
+      const q = trailList[i];
+      q.age += dt;
+      if (q.age >= q.life) { trailList.splice(i, 1); continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      q.vx *= 1 - 2.4 * dt; q.vy *= 1 - 2.4 * dt; q.vz *= 1 - 2.4 * dt;
+      q.vy += 1.5 * dt;
+    }
+    for (let i = 0; i < trailList.length; i++) {
+      const q = trailList[i];
+      const a = q.age / q.life;
+      trailPos[n * 3] = q.x;
+      trailPos[n * 3 + 1] = q.y;
+      trailPos[n * 3 + 2] = q.z;
+      trailAge[n] = a;
+      trailSizeN[n] = q.size * (1 + a * 0.45);
+      const warm = 0.55 + 0.45 * (1 - a);
+      if (boost) {
+        trailCol[n * 3] = 0.62 * warm; trailCol[n * 3 + 1] = 0.46 * warm; trailCol[n * 3 + 2] = 1.0 * warm;
+      } else {
+        trailCol[n * 3] = 0.42 * warm; trailCol[n * 3 + 1] = 0.86 * warm; trailCol[n * 3 + 2] = 1.0 * warm;
+      }
+      n++;
+    }
+    trailGeo.setDrawRange(0, n);
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.aAge.needsUpdate = true;
+    trailGeo.attributes.aSize.needsUpdate = true;
+    trailGeo.attributes.aColor.needsUpdate = true;
+    trailMat.uniforms.uScale.value = V.pixelScale;
+  }
+
+  // faint 3D space dust shell that tiles around the camera: depth + speed cue
+  let dustPoints, dustMat;
+  function buildDust() {
+    const N = 900;
+    const pos = new Float32Array(N * 3);
+    const seed = new Float32Array(N);
+    const rnd = seeded(90210);
+    for (let i = 0; i < N; i++) {
+      pos[i * 3] = rnd(2) - 1;
+      pos[i * 3 + 1] = rnd(2) - 1;
+      pos[i * 3 + 2] = rnd(2) - 1;
+      seed[i] = 0.35 + rnd(1.4);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('aSeed', new T.BufferAttribute(seed, 1));
+    geo.userData.owned = true;
+    dustMat = new T.ShaderMaterial({
+      uniforms: {
+        uCam: { value: new T.Vector3() },
+        uBox: { value: 760 },
+        uScale: { value: 120 },
+        uTime: { value: 0 },
+        uAlpha: { value: 0.35 },
+        uColor: { value: new T.Color(0x9fd8ff) },
+      },
+      vertexShader: `
+        attribute float aSeed;
+        uniform vec3 uCam;
+        uniform float uBox, uScale, uTime;
+        varying float vA;
+        void main(){
+          vec3 w = position * uBox;
+          w = mod(w - uCam + uBox * 0.5, uBox) - uBox * 0.5 + uCam;
+          vec4 mv = viewMatrix * vec4(w, 1.0);
+          float dist = max(1.0, -mv.z);
+          gl_PointSize = clamp(uScale * aSeed / dist, 0.7, 2.8);
+          float nearFade = smoothstep(3.0, 26.0, dist);
+          float farFade = 1.0 - smoothstep(uBox * 0.30, uBox * 0.5, dist);
+          vA = nearFade * farFade * (0.55 + 0.45 * sin(uTime * 0.8 + aSeed * 31.0));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        uniform vec3 uColor;
+        uniform float uAlpha;
+        varying float vA;
+        void main(){
+          float d = length(gl_PointCoord - .5);
+          float a = smoothstep(.5, .05, d);
+          gl_FragColor = vec4(uColor * a * vA * uAlpha, 1.0);
+        }
+      `,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+    });
+    dustMat.userData.owned = true;
+    dustPoints = new T.Points(geo, dustMat);
+    dustPoints.frustumCulled = false;
+    dustPoints.renderOrder = 3;
+    scene.add(dustPoints);
+  }
+
   function buildSharedModels() {
     buildParticles();
     buildRingPool();
+    buildDust();
+    buildTrail();
   }
 
   /* ------------------------------------------------------------------ *
    *  menu scene
    * ------------------------------------------------------------------ */
-  let menuPlanet, menuPlanetMat, menuShip, menuRocks = [];
+  let menuPlanet, menuPlanetMat, menuPlanetUpdate, menuShip, menuRocks = [];
 
   function cloudTexture(seed) {
     const W = 1024, H = 512;
@@ -1860,6 +2405,21 @@
   }
 
   function buildMenu() {
+    const planetExt = externalModel('planet');
+    if (planetExt) {
+      try {
+        const out = planetExt(modelKit());
+        if (out && out.mesh) {
+          menuPlanet = out.mesh;
+          menuPlanetMat = out.material || null;
+          menuPlanetUpdate = out.update || null;
+          menuGroup.add(menuPlanet);
+        }
+      } catch (err) {
+        console.error('[spacesong] planet model failed; using built-in planet:', err);
+      }
+    }
+    if (!menuPlanet) {
     const pTex = planetTexture(313);
     menuPlanetMat = new T.ShaderMaterial({
       uniforms: { uMap: { value: pTex }, uClouds: { value: cloudTexture(8812) }, uTime: { value: 0 } },
@@ -1936,18 +2496,19 @@
     ringMesh.rotation.x = -Math.PI / 2 + 0.42;
     ringMesh.rotation.z = 0.18;
     menuPlanet.add(ringMesh);
+    }
 
     menuShip = buildShipModel();
-    menuShip.position.set(-142, 2, 26);
-    menuShip.rotation.y = 0.30;
-    menuShip.scale.setScalar(1.45);
+    menuShip.position.set(-142, 52, 132);
+    menuShip.rotation.y = 0.74;
+    menuShip.scale.setScalar(1.32);
     menuGroup.add(menuShip);
 
     const rocks = [
-      { r: 42, rot: 1.2, ore: 0, x: 240, z: -160 },
-      { r: 26, rot: 2.8, ore: 0, x: 350, z: 40 },
-      { r: 54, rot: 0.4, ore: 0, x: -330, z: -300 },
-      { r: 18, rot: 4.1, ore: 0, x: 170, z: 190 },
+      { r: 42, rot: 1.2, ore: 0, x: 430, z: -300 },
+      { r: 26, rot: 2.8, ore: 0, x: 560, z: 90 },
+      { r: 54, rot: 0.4, ore: 0, x: -700, z: 350 },
+      { r: 18, rot: 4.1, ore: 0, x: 210, z: 300 },
     ];
     rocks.forEach((r, i) => {
       const a = buildAsteroid({ r: r.r, rot: r.rot, ore: 0 }, i + 2);
@@ -1970,6 +2531,21 @@
   const shardNodes = new Map();
   const wraithNodes = new Map();
   const pickupNodes = new Map();
+  const enemyNodes = new Map();
+  let moduleRig = null;
+  let moduleSig = '';
+
+  // 肉鸽模式：飞船硬点（本地坐标：+X 朝前，+Y 朝上，+Z 侧向）
+  const MODULE_SLOTS = [
+    { x: 7.5, y: 8.6, z: 0 },
+    { x: -7, y: 8.6, z: 9.5 },
+    { x: -7, y: 8.6, z: -9.5 },
+    { x: -20, y: 6.4, z: 8.6 },
+    { x: -20, y: 6.4, z: -8.6 },
+    { x: -29.5, y: 3.2, z: 0 },
+    { x: 18, y: 4.2, z: 0 },
+    { x: 0, y: 11.6, z: 0 },
+  ];
 
   function clearWorld() {
     worldGroup.traverse((o) => {
@@ -1980,9 +2556,16 @@
     });
     wraithNodes.forEach((n) => disposeWraith(n));
     pickupNodes.forEach((n) => disposePickup(n));
+    enemyNodes.forEach((n) => disposeEnemy(n));
+    moduleRig = null;
+    moduleSig = '';
+    gameModuleState.rig = null;
+    gameModuleState.sig = '';
+    shipNode = null;
     worldGroup.clear();
     wraithNodes.clear();
     pickupNodes.clear();
+    enemyNodes.clear();
     astNodes.clear();
     stationNodes.clear();
     beaconNodes.clear();
@@ -2003,17 +2586,171 @@
     });
   }
 
+  function disposeOwnedTree(node) {
+    node.traverse((o) => {
+      if (o.geometry && o.geometry.userData && o.geometry.userData.owned) o.geometry.dispose();
+      if (o.material && (o.material.userData && o.material.userData.owned || o.material.isSpriteMaterial)) o.material.dispose();
+    });
+  }
+
+  function disposeEnemy(node) {
+    disposeOwnedTree(node);
+  }
+
+  function buildEnemy(e) {
+    const fn = externalModel('enemy');
+    if (fn) {
+      try {
+        const out = fn(modelKit(), e);
+        if (out) return out;
+      } catch (err) {
+        console.error('[spacesong] enemy model failed; using fallback:', e && e.type, err);
+      }
+    }
+    const g = new T.Group();
+    const r = Math.max(8, e.r || 18);
+    const monster = e.kind === 'monster';
+    const auto = e.kind === 'auto';
+    const boss = e.kind === 'boss' || e.type === 'boss';
+    const accent = monster ? 0xff7c9c : auto ? 0xffc36b : 0xff9d6b;
+    const bodyMat = boss ? MAT.hullBone : auto ? MAT.hullGun : MAT.hullDark;
+    const core = new T.Mesh(
+      new T.OctahedronGeometry(r * (boss ? 1.25 : 0.78), 0),
+      bodyMat
+    );
+    core.scale.set(1.5, 0.7, 1.1);
+    core.geometry.userData.owned = true;
+    g.add(core);
+    const wing = new T.Mesh(new T.BoxGeometry(r * 0.5, r * 0.16, r * 1.7), bodyMat);
+    wing.geometry.userData.owned = true;
+    wing.position.x = -r * 0.15;
+    g.add(wing);
+    const eyeMat = emissiveMat(accent, boss ? 3.6 : 2.8);
+    const eye = new T.Mesh(new T.SphereGeometry(r * 0.2, 12, 8), eyeMat);
+    eye.position.set(r * 0.62, 0, 0);
+    g.add(eye);
+    const glow = makeGlowSprite(accent, r * 1.5, 0.35);
+    glow.position.set(r * 0.5, 0, 0);
+    g.add(glow);
+    g.userData.enemy = { type: e.type, kind: e.kind, core, eye, glow, fallback: true };
+    return g;
+  }
+
+  function syncEnemies(g, t, dt) {
+    const list = g.enemies || [];
+    const seen = new Set();
+    for (const e of list) {
+      seen.add(e);
+      let node = enemyNodes.get(e);
+      if (!node) {
+        node = buildEnemy(e);
+        worldGroup.add(node);
+        enemyNodes.set(e, node);
+      }
+      const hover = e.hover != null ? e.hover : (e.kind === 'boss' ? 16 : 9);
+      node.position.set(e.x, hover + Math.sin(t * 1.8 + (e.phase || 0)) * 1.4, e.y);
+      if (e.r != null) node.scale.setScalar(1);
+      node.rotation.y = -(e.angle || Math.atan2(e.vy || 0, e.vx || 0));
+      node.visible = !e.dead && !e.fled;
+      const ud = node.userData.enemy;
+      if (ud) {
+        if (ud.update) ud.update(node, e, t);
+        else if (ud.glow) ud.glow.material.opacity = 0.22 + Math.sin(t * 4 + (e.phase || 0)) * 0.12;
+        if (ud.eye && ud.eye.material) {
+          ud.eye.material.emissiveIntensity = 2.2 + Math.sin(t * 6 + (e.phase || 0)) * 0.8;
+        }
+      }
+    }
+    for (const [e, node] of enemyNodes) {
+      if (!seen.has(e)) {
+        worldGroup.remove(node);
+        disposeEnemy(node);
+        enemyNodes.delete(e);
+      }
+    }
+  }
+
+  function buildModuleFallback(def) {
+    const g = new T.Group();
+    const w = 6.5, h = 3.4, d = 5.2;
+    const body = chamfer(w, h, d, MAT.hullGun, 0.9);
+    body.geometry.userData.owned = true;
+    g.add(body);
+    const cap = chamfer(w * 0.72, h * 0.6, d * 0.72, MAT.hullCarbon, 0.5);
+    cap.geometry.userData.owned = true;
+    cap.position.y = h * 0.48;
+    g.add(cap);
+    const led = emissiveMat(def && def.slot === 'weapon' ? 0xffb266 : 0x7fe6ff, 2.2);
+    const strip = new T.Mesh(new T.BoxGeometry(w * 0.7, 0.18, 0.3), led);
+    strip.geometry.userData.owned = true;
+    strip.position.set(0, h * 0.28, d * 0.52);
+    g.add(strip);
+    const glow = makeGlowSprite(0x7fe6ff, 5.5, 0.22);
+    glow.position.set(0, h * 0.55, 0);
+    g.add(glow);
+    return g;
+  }
+
+  function buildModuleMesh(id) {
+    const def = (window.Rogue && window.Rogue.Modules && window.Rogue.Modules.get(id)) || { id, mesh: id };
+    const fn = externalModel('module');
+    if (fn) {
+      try { return fn(modelKit(), def); } catch (err) {
+        console.error('[spacesong] module model failed; using fallback:', id, err);
+      }
+    }
+    return buildModuleFallback(def);
+  }
+
+  const gameModuleState = { rig: null, sig: '' };
+  const shipyardModuleState = { rig: null, sig: '' };
+
+  function syncModulesOn(targetShip, state, mods) {
+    const ud = targetShip && targetShip.userData && targetShip.userData.ship;
+    if (!ud || !ud.bank) return;
+    const ids = (mods || []).map((m) => (typeof m === 'string' ? m : m && m.id)).filter(Boolean);
+    const sig = ids.join('|');
+    if (sig === state.sig && state.rig) return;
+    state.sig = sig;
+    if (state.rig) {
+      ud.bank.remove(state.rig);
+      disposeOwnedTree(state.rig);
+      state.rig = null;
+    }
+    if (!ids.length) return;
+    const rig = new T.Group();
+    ud.bank.add(rig);
+    ids.forEach((id, i) => {
+      const slot = MODULE_SLOTS[i % MODULE_SLOTS.length];
+      const mesh = buildModuleMesh(id);
+      mesh.position.set(slot.x, slot.y, slot.z);
+      mesh.rotation.y = slot.z > 0 ? -0.18 : slot.z < 0 ? 0.18 : 0;
+      rig.add(mesh);
+    });
+    state.rig = rig;
+  }
+
+  function syncShipModules(p) {
+    syncModulesOn(shipNode, gameModuleState, p.modules || p.moduleIds || []);
+  }
+
   function buildWorld(g) {
     if (!ready) return;
     clearWorld();
     S.mode = 'game';
     menuGroup.visible = false;
+    if (stageGroup) stageGroup.visible = false;
     worldGroup.visible = true;
     partPoints.visible = true;
+    if (dustPoints) dustPoints.visible = true;
+    if (sunGroup) sunGroup.visible = true;
+    if (trailPts) trailPts.visible = true;
+    trailList.length = 0;
+    trailAcc = 0;
 
     const bound = new T.LineSegments(
       new T.EdgesGeometry(new T.BoxGeometry(S.world - 40, 1, S.world - 40)),
-      new T.LineDashedMaterial({ color: 0xff5a78, transparent: true, opacity: 0.14, dashSize: 30, gapSize: 40 })
+      new T.LineDashedMaterial({ color: 0xff5a78, transparent: true, opacity: 0.08, dashSize: 26, gapSize: 52 })
     );
     bound.position.set(S.world / 2, 1, S.world / 2);
     bound.computeLineDistances();
@@ -2040,7 +2777,7 @@
       beaconNodes.set(b, node);
     });
     if (g.gate) {
-      gateNode = buildGate(g.gate);
+      gateNode = g.gate.simple ? buildSimpleGate(g.gate) : buildGate(g.gate);
       gateNode.position.set(g.gate.x, 0, g.gate.y);
       worldGroup.add(gateNode);
     }
@@ -2057,67 +2794,161 @@
       shardNodes.set(s, node);
     });
 
-    camera.position.set(g.cam.x, V.camDist, g.cam.y + V.camDist * Math.sin(V.camTilt));
-    camera.lookAt(g.cam.x, 0, g.cam.y);
-    camera.updateMatrixWorld();
-
+    camState.ready = false;
     syncGame(g, 0);
   }
   api.buildWorld = buildWorld;
 
-  function updateCamera(g) {
-    const shake = g.shake || 0;
-    const ox = shake ? (Math.random() * 2 - 1) * shake * 0.55 : 0;
-    const oz = shake ? (Math.random() * 2 - 1) * shake * 0.55 : 0;
-    const camY = V.camDist * Math.cos(V.camTilt);
-    const camZ = V.camDist * Math.sin(V.camTilt);
-    camera.position.set(g.cam.x + ox, camY, g.cam.y + camZ + oz);
-    camera.lookAt(g.cam.x + ox * 0.4, 0, g.cam.y + oz * 0.35);
-    camera.updateMatrixWorld();
-    lightRig.position.set(g.cam.x, 0, g.cam.y);
-    bgMat.uniforms.uCam.value.set(g.cam.x / S.world, g.cam.y / S.world);
+  // 船与相机之间的遮挡检测：相机被陨石/空间站挡住时拉近，避免穿进石头内部
+  function cameraClipT(g, ax, ay, az, bx, by, bz) {
+    let tMin = 1;
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const A = dx * dx + dy * dy + dz * dz;
+    if (A < 1e-6) return 1;
+    const test = (cx, cy, cz, r) => {
+      const fx = ax - cx, fy = ay - cy, fz = az - cz;
+      const C = fx * fx + fy * fy + fz * fz - r * r;
+      if (C <= 0) return;
+      const B = 2 * (fx * dx + fy * dy + fz * dz);
+      const disc = B * B - 4 * A * C;
+      if (disc <= 0) return;
+      const t0 = (-B - Math.sqrt(disc)) / (2 * A);
+      if (t0 > 0.02 && t0 < tMin) tMin = t0;
+    };
+    for (const a of g.ast) test(a.x, 0, a.y, a.r * 0.9);
+    for (const s of g.stations) test(s.x, 12, s.y, 92);
+    return tMin;
   }
+
+  function updateCamera(g, dt) {
+    const p = g.player;
+    const speed = Math.hypot(p.vx, p.vy);
+    const sp = clamp(speed / 520, 0, 1);
+    const boost = p.boosting ? 1 : 0;
+
+    // 速度越快 / 加力时，视野略微张开；竖屏时再放宽一些，避免船体占满画面
+    const narrow = clamp((1.2 - V.aspect) / 0.6, 0, 1);
+    const baseFov = V.fov + narrow * 12;
+    const targetFov = baseFov + sp * 3 + boost * 5;
+    if (!camState.ready) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    } else if (Math.abs(camera.fov - targetFov) > 0.02) {
+      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-3.2 * dt));
+      camera.updateProjectionMatrix();
+    }
+
+    const dist = V.camDist + sp * 24 + boost * 10;
+    const height = V.camHeight + sp * 4 + boost * 2;
+    const lookAhead = V.camLook + sp * 45 + boost * 20;
+
+    // 相机朝向跟随机头，略微滞后，转弯时有被“甩”出去的感觉
+    const yaw = camState.ready
+      ? camState.yaw + wrapAngle(p.angle - camState.yaw) * (1 - Math.exp(-11 * dt))
+      : p.angle;
+    camState.yaw = yaw;
+
+    const fx = Math.cos(yaw), fz = Math.sin(yaw);
+    camDesired.set(p.x - fx * dist, height, p.y - fz * dist);
+    camAim.set(p.x + fx * lookAhead, V.camLookY, p.y + fz * lookAhead);
+
+    // 被岩体挡住时把相机沿连线拉近
+    const rawClip = cameraClipT(g, p.x, 7, p.y, camDesired.x, camDesired.y, camDesired.z);
+    const targetClip = rawClip >= 0.999 ? 1 : Math.max(0.42, rawClip - 0.03);
+    if (!camState.ready) {
+      camState.clip = targetClip;
+    } else {
+      const rate = targetClip < camState.clip ? 26 : 4.5;
+      camState.clip += (targetClip - camState.clip) * (1 - Math.exp(-rate * dt));
+    }
+    if (camState.clip < 0.999) {
+      camDesired.set(
+        p.x + (camDesired.x - p.x) * camState.clip,
+        7 + (camDesired.y - 7) * camState.clip,
+        p.y + (camDesired.z - p.y) * camState.clip
+      );
+    }
+
+    if (!camState.ready || dt <= 0) {
+      camState.pos.copy(camDesired);
+      camState.look.copy(camAim);
+      camState.ready = true;
+    } else {
+      const k = 1 - Math.exp(-20 * dt);
+      camState.pos.lerp(camDesired, k);
+      camState.look.lerp(camAim, k);
+    }
+
+    const shake = g.shake || 0;
+    const ox = shake ? (Math.random() * 2 - 1) * shake * 1.15 : 0;
+    const oy = shake ? (Math.random() * 2 - 1) * shake * 0.85 : 0;
+    const oz = shake ? (Math.random() * 2 - 1) * shake * 1.15 : 0;
+    camera.position.set(camState.pos.x + ox, camState.pos.y + oy, camState.pos.z + oz);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(camState.look.x + ox * 0.5, camState.look.y + oy * 0.6, camState.look.z + oz * 0.5);
+    // 转向时轻微侧倾，撞击时加一点抖动
+    const roll = clamp(-(p.yawRate || 0) * 0.010, -0.032, 0.032)
+      + (shake ? (Math.random() * 2 - 1) * shake * 0.0016 : 0);
+    camera.rotateZ(roll);
+    camera.updateMatrixWorld();
+
+    // 后期：速度感与受伤暖色
+    const lowHull = p.hull / p.hullMax < 0.3;
+    const wantSpeed = clamp(speed / 520, 0, 1) * (p.boosting ? 1 : 0.62);
+    postSpeed += (wantSpeed - postSpeed) * (1 - Math.exp(-3.4 * dt));
+    if (compMat.uniforms.uSpeed) compMat.uniforms.uSpeed.value = postSpeed;
+    if (compMat.uniforms.uWarm) compMat.uniforms.uWarm.value = lowHull ? 1 : 0;
+
+    lightRig.position.set(p.x, 0, p.y);
+    bgMat.uniforms.uCam.value.set(p.x / S.world, p.y / S.world);
+    bgMat.uniforms.uYaw.value = yaw;
+  }
+  api.camYaw = () => camState.yaw;
 
   function syncGame(g, dt) {
     if (!shipNode) return;
-    updateCamera(g);
     const p = g.player;
     const t = g.t;
 
     // ship
-    const roll = clamp(-(p.angle - (shipNode.userData.prevAngle == null ? p.angle : shipNode.userData.prevAngle)) * 2.2, -0.5, 0.5);
-    shipNode.userData.prevAngle = p.angle;
+    const roll = clamp(-(p.yawRate || 0) * 0.115, -0.42, 0.42);
     const bank = shipNode.userData.ship.bank;
-    bank.rotation.x = lerp(bank.rotation.x, roll, 0.12);
+    bank.rotation.x = lerp(bank.rotation.x, roll, 1 - Math.exp(-9 * dt));
     const speed = Math.hypot(p.vx, p.vy);
-    bank.rotation.z = lerp(bank.rotation.z, clamp(speed / 520 * 0.06, 0, 0.06), 0.08);
+    bank.rotation.z = lerp(bank.rotation.z, clamp(speed / 520 * 0.06, 0, 0.06), 1 - Math.exp(-6 * dt));
     shipNode.position.set(p.x, 2.1 + Math.sin(t * 1.7) * 0.25, p.y);
     shipNode.rotation.y = -p.angle;
 
     const lowHull = p.hull / p.hullMax < 0.3;
-    const shipAccent = shipNode.userData.ship.accentMat;
-    shipAccent.emissive.setHex(lowHull ? 0xff3050 : COL.cyan);
-    shipAccent.emissiveIntensity = lowHull ? 2.2 + Math.sin(t * 9) * 1.2 : 2.8;
+    const shipU = shipNode.userData.ship;
+    const shipAccent = shipU.accentMat;
+    if (shipAccent) {
+      shipAccent.emissive.setHex(lowHull ? 0xff3050 : COL.cyan);
+      shipAccent.emissiveIntensity = lowHull ? 2.2 + Math.sin(t * 9) * 1.2 : 2.8;
+    }
 
     const active = g.mode === 'playing' && p.thrusting;
     const boost = p.boosting;
     const flicker = 0.82 + Math.sin(t * 47) * 0.12 + Math.sin(t * 23) * 0.06;
-    shipNode.userData.ship.flames.forEach((f) => {
-      const len = active ? (boost ? 26 : 14) * flicker : 0.001;
+    (shipU.flames || []).forEach((f) => {
+      const len = active ? (boost ? 22 : 12) * flicker : 0.001;
       f.scale.x = len;
       f.position.x = -25.4 - len / 2;
-      f.material.opacity = active ? (boost ? 0.9 : 0.7) : 0;
+      f.material.opacity = active ? (boost ? 0.75 : 0.52) : 0;
       f.material.color.setHex(boost ? 0xb896ff : 0x6fe8ff);
     });
-    shipNode.userData.ship.glows.forEach((s, i) => {
-      const base = active ? (boost ? 26 : 17) : 7;
+    (shipU.glows || []).forEach((s, i) => {
+      const base = active ? (boost ? 16 : 10) : 4.6;
       const sc = base * (0.85 + Math.sin(t * 31 + i) * 0.15);
       s.scale.set(sc, sc, 1);
-      s.material.opacity = active ? (boost ? 0.8 : 0.55) : 0.18;
+      s.material.opacity = active ? (boost ? 0.45 : 0.3) : 0.05;
       s.material.color.setHex(boost ? 0xc0a2ff : 0x7fe6ff);
     });
+    if (shipU.glowCore) shipU.glowCore.material.opacity = active ? (boost ? 0.04 : 0.024) : 0.012;
+    updateTrail(dt, g, active, boost);
     shipLight.position.set(p.x, 6, p.y);
-    shipLight.intensity = active ? (boost ? 9.5 : 5.4) : 4.6;
+    // 近距离视角下点光源要收敛，否则船体高光会整片过曝
+    shipLight.intensity = active ? (boost ? 4.2 : 3.0) : 1.6;
     shipLight.color.setHex(boost ? 0xb896ff : 0x66ddff);
 
     // asteroids
@@ -2167,7 +2998,20 @@
     }
 
     // gate
-    if (gateNode && g.gate) {
+    if (gateNode && g.gate && gateNode.userData.gateSimple) {
+      const ud = gateNode.userData.gateSimple;
+      const open = g.gate.open ? 1 : 0;
+      ud.open += (open - ud.open) * (1 - Math.exp(-4 * dt));
+      ud.ringMat.emissive.setHex(ud.open > 0.5 ? ud.openColor : ud.shutColor);
+      ud.ringMat.emissiveIntensity = 0.9 + ud.open * 0.9 + Math.sin(t * 2.2) * 0.08;
+      ud.discMat.opacity = ud.open * (0.10 + Math.sin(t * 1.7) * 0.025);
+      ud.glow.material.opacity = 0.05 + ud.open * 0.10;
+      ud.light.intensity = ud.open * 5;
+      ud.light.color.setHex(ud.open > 0.5 ? ud.openColor : ud.shutColor);
+      for (let i = 0; i < ud.rings.length; i++) {
+        ud.rings[i].rotation.y = t * (0.12 + i * 0.08) * (i % 2 ? -1 : 1);
+      }
+    } else if (gateNode && g.gate) {
       const ud = gateNode.userData.gate;
       const open = g.gate.open ? 1 : 0;
       ud.uOpen += (open - ud.uOpen) * 0.05;
@@ -2260,6 +3104,14 @@
       }
     }
 
+    // space dust
+    if (dustMat) {
+      dustMat.uniforms.uCam.value.copy(camera.position);
+      dustMat.uniforms.uTime.value = t;
+      dustMat.uniforms.uAlpha.value = 0.22 + clamp(speed / 520, 0, 1) * 0.4;
+      dustMat.uniforms.uScale.value = V.pixelScale * 0.1;
+    }
+
     // particles
     const parts = g.parts;
     const n = Math.min(parts.length, MAX_PARTS);
@@ -2298,10 +3150,16 @@
       m.material.color.setRGB(c[0], c[1], c[2]);
       m.material.opacity = Math.max(0, 1 - k) * 0.9 * c[3];
     }
-    bgMat.uniforms.uCam.value.set(g.cam.x / S.world, g.cam.y / S.world);
+
+    updateCamera(g, dt);
+
+    // rogue mode: enemies + visible ship modules
+    if (g.enemies) syncEnemies(g, t, dt);
+    syncShipModules(p);
   }
 
   function renderFrame() {
+    renderer.info.reset();
     bgMat.uniforms.uTime.value = S.time;
     renderer.setRenderTarget(sceneRT);
     renderer.clear(true, true, true);
@@ -2316,11 +3174,11 @@
     renderer.render(quadScene, quadCam);
     // blur
     blurMat.uniforms.tDiffuse.value = bloomA.texture;
-    blurMat.uniforms.uDir.value.set(1.1 / bloomA.width, 0);
+    blurMat.uniforms.uDir.value.set(2.4 / bloomA.width, 0);
     renderer.setRenderTarget(bloomB);
     renderer.render(quadScene, quadCam);
     blurMat.uniforms.tDiffuse.value = bloomB.texture;
-    blurMat.uniforms.uDir.value.set(0, 1.1 / bloomA.height);
+    blurMat.uniforms.uDir.value.set(0, 2.4 / bloomA.height);
     renderer.setRenderTarget(bloomA);
     renderer.render(quadScene, quadCam);
 
@@ -2333,38 +3191,661 @@
     renderer.render(quadScene, quadCam);
   }
 
+  /* ------------------------------------------------------------------ *
+   *  gallery — isolated model viewer used for art review
+   * ------------------------------------------------------------------ */
+  let galleryGroup = null, galleryObj = null, galleryName = '', galleryOpts = {};
+  let galleryCenter = new T.Vector3();
+  let galleryRadius = 40;
+
+  function disposeGalleryTree(root) {
+    root.traverse((o) => {
+      if (o.geometry && o.geometry.userData && o.geometry.userData.owned) o.geometry.dispose();
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (m && (m.userData.owned || m.isSpriteMaterial)) m.dispose();
+        });
+      }
+    });
+  }
+
+  function modelBounds(obj) {
+    const box = new T.Box3();
+    const tmp = new T.Box3();
+    obj.updateMatrixWorld(true);
+    obj.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.isSprite) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (!o.geometry.boundingBox) return;
+      tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      box.union(tmp);
+    });
+    if (box.isEmpty()) box.setFromCenterAndSize(new T.Vector3(0, 4, 0), new T.Vector3(40, 40, 40));
+    return box;
+  }
+
+  function buildGallery(opts) {
+    if (!ready) return false;
+    opts = opts || {};
+    const name = String(opts.model || 'ship');
+    galleryOpts = opts;
+    galleryName = name;
+    S.mode = 'gallery';
+    worldGroup.visible = false;
+    menuGroup.visible = false;
+    if (stageGroup) stageGroup.visible = false;
+    partPoints.visible = false;
+    ringPool.forEach((m) => { m.visible = false; });
+    if (galleryGroup) {
+      scene.remove(galleryGroup);
+      disposeGalleryTree(galleryGroup);
+      galleryGroup = null;
+    }
+    galleryGroup = new T.Group();
+    scene.add(galleryGroup);
+
+    let obj = null;
+    if (name === 'ship') obj = buildShipModel({});
+    else if (name === 'asteroid') obj = buildAsteroid({ r: 46, rot: 1.1, ore: 3 }, 2);
+    else if (name === 'station') obj = buildStation({ x: 0, y: 0, rot: 0.4 });
+    else if (name === 'beacon') obj = buildBeacon({ x: 0, y: 0, phase: 0.4, lit: false }, 0);
+    else if (name === 'gate') obj = buildGate({ x: 0, y: 0, rot: 0, open: true });
+    else if (name === 'wraith') obj = buildWraith({ phase: 0.3, aggro: 0.7 });
+    else if (name === 'derelict') obj = buildDerelict({ x: 0, y: 0, rot: 0.7, phase: 0.2, looted: false });
+    else if (name === 'shard') obj = buildShard({ x: 0, y: 0, phase: 0.8 });
+    else if (name === 'pickup') obj = buildPickup({ kind: opts.kind || 'ore', spin: 0.6, life: 99 });
+    else if (name === 'enemy') obj = buildEnemy({
+      type: opts.type || 'raider',
+      kind: opts.kind || (opts.type === 'jelly' ? 'monster' : opts.type === 'drone' ? 'auto' : opts.type === 'boss' ? 'boss' : 'rival'),
+      r: opts.type === 'boss' ? 60 : opts.type === 'jelly' ? 26 : 22,
+      phase: 0.4,
+    });
+    else if (name === 'module') obj = buildModuleMesh(opts.id || 'cargo');
+    if (!obj) obj = buildShipModel({});
+    obj.position.set(0, 0, 0);
+    galleryGroup.add(obj);
+    galleryObj = obj;
+
+    const box = modelBounds(obj);
+    box.getCenter(galleryCenter);
+    galleryRadius = Math.max(4, box.getSize(new T.Vector3()).length() * 0.5);
+
+    if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 0.28;
+    if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 1.0;
+    if (menuFill) menuFill.intensity = 0.35;
+    galleryLamp.intensity = 0.5;
+    return true;
+  }
+
+  function animateGalleryModel(t, dt) {
+    const obj = galleryObj;
+    if (!obj) return;
+    if (galleryName === 'ship') {
+      const ud = obj.userData.ship;
+      if (ud) {
+        if (ud.bank) {
+          ud.bank.rotation.x = 0.1 + Math.sin(t * 0.5) * 0.05;
+          ud.bank.rotation.z = Math.sin(t * 0.37) * 0.03;
+        }
+        (ud.flames || []).forEach((f, i) => {
+          const len = (i % 2 ? 9 : 13) + Math.sin(t * 9 + i) * 1.4;
+          f.scale.x = len;
+          f.position.x = -25.4 - len / 2;
+          f.material.opacity = 0.32;
+        });
+        (ud.glows || []).forEach((sp, i) => {
+          const sc = (i % 2 ? 8 : 16) + Math.sin(t * 4 + i) * 1.5;
+          sp.scale.set(sc, sc, 1);
+          sp.material.opacity = i % 2 ? 0.55 : 0.35;
+        });
+      }
+    } else if (galleryName === 'station') {
+      const ud = obj.userData.station;
+      if (ud) {
+        ud.ringG.rotation.y = t * 0.16;
+        if (ud.mastTip) ud.mastTip.material = Math.sin(t * 2.6) > 0.1 ? MAT.roseLight : MAT.hullDark;
+      }
+    } else if (galleryName === 'beacon') {
+      const ud = obj.userData.beacon;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+      ud.lit = true;
+      ud.crystalMat.emissive.setHex(0x7ff4ff);
+      ud.crystalMat.emissiveIntensity = 2.2 + pulse * 1.4;
+      ud.coreMat.opacity = 0.5 + pulse * 0.45;
+      ud.beamMat.uniforms.uOpacity.value = 0.05 + pulse * 0.035;
+      ud.glow.material.opacity = 0.26 + pulse * 0.14;
+      ud.cage.forEach((r, i) => { r.rotation.z = 0.12 * i + t * (0.3 + i * 0.12); });
+    } else if (galleryName === 'gate') {
+      const ud = obj.userData.gate;
+      ud.uOpen += (1 - ud.uOpen) * 0.08;
+      ud.portalMat.uniforms.uOpen.value = ud.uOpen;
+      ud.portalMat.uniforms.uTime.value = t;
+      ud.ringMat.emissive.setHex(0x7a4fff);
+      ud.ringMat.emissiveIntensity = 0.9 + Math.sin(t * 3) * 0.2;
+      ud.teethMat.color.setHex(0xb48cff);
+      ud.teethMat.opacity = 0.8;
+      ud.glow.material.opacity = 0.18;
+      ud.light.intensity = 10;
+      ud.rings.forEach((r, i) => { r.rotation.y = t * 0.4 * (i % 2 ? -1 : 1); });
+      ud.teeth.rotation.y = t * 0.05;
+    } else if (galleryName === 'wraith') {
+      const ud = obj.userData.wraith;
+      ud.mat.uniforms.uTime.value = t;
+      ud.mat.uniforms.uAggro.value = 0.55 + Math.sin(t * 0.7) * 0.25;
+      ud.glow.material.opacity = 0.3 + Math.sin(t * 3) * 0.12;
+      if (typeof ud.update === 'function') ud.update(obj, { phase: 0.3, aggro: 0.6 }, t);
+      else if (galleryName) updateTendrils(obj, { phase: 0.3 }, t);
+    } else if (galleryName === 'derelict') {
+      const ud = obj.userData.derelict;
+      ud.hazardMat.color.setHex(Math.sin(t * 2.2) > 0 ? 0xffb266 : 0x3a2a18);
+      ud.glow.material.opacity = Math.sin(t * 2.2) > 0 ? 0.35 : 0;
+    } else if (galleryName === 'pickup') {
+      const ud = obj.userData.pickup;
+      if (ud && ud.glow) ud.glow.material.opacity = 0.35 + Math.sin(t * 4) * 0.12;
+    } else if (galleryName === 'enemy') {
+      const ud = obj.userData.enemy;
+      if (ud) {
+        if (typeof ud.update === 'function') ud.update(obj, { phase: 0.4, kind: ud.kind }, t);
+        if (ud.glow) ud.glow.material.opacity = 0.24 + Math.sin(t * 3) * 0.1;
+        if (ud.eye && ud.eye.material) ud.eye.material.emissiveIntensity = 2.4 + Math.sin(t * 5) * 0.8;
+      }
+      obj.rotation.y = t * 0.18;
+    } else if (galleryName === 'module') {
+      obj.rotation.y = t * 0.35;
+    }
+    if (galleryName === 'asteroid' || galleryName === 'shard') obj.rotation.y = t * 0.12;
+  }
+
+  function renderGallery(t, dt) {
+    if (!galleryGroup) return;
+    S.time = t;
+    galleryGroup.visible = true;
+    const fov = 34;
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const fit = galleryRadius / Math.sin((fov * Math.PI / 180) / 2) * 0.88;
+    const dist = fit * (galleryOpts.dist || 1);
+    const spin = galleryOpts.spin === false ? 0 : 0.22;
+    const a = (galleryOpts.yaw == null ? 0.9 : galleryOpts.yaw) + t * spin;
+    const e = galleryOpts.elev == null ? 0.26 : galleryOpts.elev;
+    const ce = Math.cos(e);
+    camera.position.set(
+      galleryCenter.x + Math.cos(a) * dist * ce,
+      galleryCenter.y + Math.sin(e) * dist,
+      galleryCenter.z + Math.sin(a) * dist * ce
+    );
+    camera.up.set(0, 1, 0);
+    camera.lookAt(galleryCenter);
+    camera.updateMatrixWorld();
+
+    lightRig.position.copy(galleryCenter);
+    galleryLamp.position.copy(camera.position);
+    galleryLamp.target.position.copy(galleryCenter);
+    galleryLamp.target.updateMatrixWorld();
+    if (menuFill) menuFill.intensity = 0.35;
+
+    animateGalleryModel(t, dt);
+    if (dustPoints) dustPoints.visible = false;
+    if (sunGroup) sunGroup.visible = false;
+    if (trailPts) trailPts.visible = false;
+    if (bgMat.uniforms.uTime) bgMat.uniforms.uTime.value = t;
+    if (bgMat.uniforms.uYaw) bgMat.uniforms.uYaw.value = a;
+    if (bgMat.uniforms.uAspect) bgMat.uniforms.uAspect.value = V.aspect;
+    renderFrame();
+  }
+
+  const perf = { acc: 0, n: 0, cool: 0 };
+  let perfLocked = false;
+  function notePerf(dt) {
+    if (perfLocked) return;
+    if (perf.cool > 0) { perf.cool -= dt; return; }
+    perf.acc += dt; perf.n++;
+    if (perf.n < 90) return;
+    const avg = perf.acc / perf.n;
+    perf.acc = 0; perf.n = 0;
+    const cap = api.coarse ? 1.4 : 1.75;
+    if (avg > 0.030 && V.dpr > 1.0) {
+      V.dpr = Math.max(1.0, Math.round((V.dpr - 0.2) * 20) / 20);
+      resize();
+      perf.cool = 4;
+    } else if (avg < 0.0145 && V.dpr < cap - 0.01) {
+      V.dpr = Math.min(cap, Math.round((V.dpr + 0.1) * 20) / 20);
+      resize();
+      perf.cool = 8;
+    }
+  }
+
   function renderGame(g, dt) {
+    notePerf(dt);
     if (menuFill) menuFill.intensity = 0;
+    if (menuRim) menuRim.intensity = 0;
+    if (menuKey) menuKey.intensity = 0;
+    if (menuHead) menuHead.intensity = 0;
+    if (menuShipLight) menuShipLight.intensity = 0;
+    if (hemiLight) hemiLight.intensity = 0.62;
+    if (galleryLamp) galleryLamp.intensity = 0;
+    if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 1.0;
+    if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 1;
     S.time += dt;
     if (g) syncGame(g, dt);
     renderFrame();
   }
   api.renderGame = renderGame;
 
-  function renderMenu(t, dt) {
-    S.time = t;
-    menuGroup.visible = true;
+  let menuStage = 'title';
+  let menuStageOpts = {};
+  let stageBuilt = false;
+  let stageShipyardRoot = null;
+  let stageStationRoot = null;
+  let stageEventRoot = null;
+  let stageEndRoot = null;
+  let shipyardShip = null;
+  let shipyardSlotMarkers = [];
+  let stageStation = null;
+  let stageParkedShip = null;
+  let stageDerelict = null;
+  let stageEndShip = null;
+  let stageEndDerelict = null;
+  let stageOrbitYaw = 0.85;
+  let stageOrbitElev = 0.28;
+  let stageTargetYaw = 0.85;
+  let stageTargetElev = 0.28;
+  let stageAutoSpin = true;
+
+  function ensureMenuStages() {
+    if (stageBuilt || !stageGroup) return;
+    stageBuilt = true;
+
+    // 1. Shipyard stage
+    stageShipyardRoot = new T.Group();
+    stageShipyardRoot.visible = false;
+    shipyardShip = buildShipModel({});
+    stageShipyardRoot.add(shipyardShip);
+    // Drydock calibration ring + hardpoint slot markers
+    const dockRingMat = new T.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.14 });
+    const dockRing = new T.Mesh(new T.RingGeometry(36.5, 37.1, 96), dockRingMat);
+    dockRing.rotation.x = -Math.PI / 2;
+    dockRing.position.y = -6;
+    stageShipyardRoot.add(dockRing);
+    const dockRing2 = new T.Mesh(new T.RingGeometry(43.2, 43.5, 96), new T.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.07 }));
+    dockRing2.rotation.x = -Math.PI / 2;
+    dockRing2.position.y = -6;
+    stageShipyardRoot.add(dockRing2);
+
+    shipyardSlotMarkers = MODULE_SLOTS.map((slot) => {
+      const m = new T.Mesh(
+        new T.RingGeometry(1.6, 2.2, 18),
+        new T.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.45, side: T.DoubleSide })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(slot.x, slot.y - 1.6, slot.z);
+      const ud = shipyardShip.userData && shipyardShip.userData.ship;
+      if (ud && ud.bank) ud.bank.add(m);
+      else stageShipyardRoot.add(m);
+      return m;
+    });
+    stageGroup.add(stageShipyardRoot);
+
+    // 2. Station stage (shop / rest)
+    stageStationRoot = new T.Group();
+    stageStationRoot.visible = false;
+    stageStation = buildStation({ x: 0, y: 0, rot: 0.4, name: 'RELAY-9' });
+    stageStation.position.set(16, 0, -24);
+    stageStationRoot.add(stageStation);
+    stageParkedShip = buildShipModel({});
+    stageParkedShip.position.set(-72, 6, 46);
+    stageParkedShip.rotation.y = 0.55;
+    stageParkedShip.scale.setScalar(0.85);
+    stageStationRoot.add(stageParkedShip);
+    stageGroup.add(stageStationRoot);
+
+    // 3. Event stage (left-framed derelict)
+    stageEventRoot = new T.Group();
+    stageEventRoot.visible = false;
+    stageDerelict = buildDerelict({ x: 0, y: 0, rot: 0.6, phase: 0.2, looted: false });
+    stageEventRoot.add(stageDerelict);
+    stageGroup.add(stageEventRoot);
+
+    // 4. End stage
+    stageEndRoot = new T.Group();
+    stageEndRoot.visible = false;
+    stageEndShip = buildShipModel({});
+    stageEndShip.position.set(0, 6, 0);
+    stageEndShip.rotation.y = 0.62;
+    stageEndDerelict = buildDerelict({ x: 0, y: 0, rot: 0.4, phase: 0.4, looted: true });
+    stageEndRoot.add(stageEndShip, stageEndDerelict);
+    stageGroup.add(stageEndRoot);
+  }
+
+  function applyShipyardOptions(opts) {
+    if (!opts) return;
+    if (opts.preset === 'quarter') {
+      stageTargetYaw = 0.85;
+      stageTargetElev = 0.28;
+      stageAutoSpin = true;
+    } else if (opts.preset === 'top') {
+      stageTargetYaw = 0.02;
+      stageTargetElev = 1.15;
+      stageAutoSpin = false;
+    } else if (opts.preset === 'rear') {
+      stageTargetYaw = 2.72;
+      stageTargetElev = 0.22;
+      stageAutoSpin = false;
+    }
+    if (typeof opts.yawDelta === 'number' && Number.isFinite(opts.yawDelta)) {
+      stageTargetYaw += opts.yawDelta;
+      stageOrbitYaw += opts.yawDelta;
+      stageAutoSpin = false;
+    }
+    if (typeof opts.elevDelta === 'number' && Number.isFinite(opts.elevDelta)) {
+      stageTargetElev = clamp(stageTargetElev + opts.elevDelta, -0.35, 1.28);
+      stageOrbitElev = stageTargetElev;
+      stageAutoSpin = false;
+    }
+    if (typeof opts.autoSpin === 'boolean') stageAutoSpin = opts.autoSpin;
+    if (shipyardShip && Array.isArray(opts.modules)) {
+      syncModulesOn(shipyardShip, shipyardModuleState, opts.modules);
+    }
+    const maxSlots = typeof opts.slotsMax === 'number' ? opts.slotsMax : 6;
+    const usedSlots = Array.isArray(opts.modules) ? opts.modules.length : 0;
+    shipyardSlotMarkers.forEach((m, i) => {
+      m.visible = i < maxSlots;
+      if (!m.visible) return;
+      const occupied = i < usedSlots;
+      m.material.color.setHex(occupied ? 0xffc36b : 0x7fe6ff);
+      m.material.opacity = occupied ? 0.65 : 0.28;
+    });
+  }
+
+  function setMenuStage(stage, opts) {
+    if (!ready) return false;
+    ensureMenuStages();
+    S.mode = 'menu';
+    menuStage = stage || 'title';
+    menuStageOpts = Object.assign({}, opts || {});
+
     worldGroup.visible = false;
-    const orbit = Math.sin(t * 0.11) * 0.22;
-    camera.position.set(Math.sin(orbit) * 46, 74 + Math.sin(t * 0.17) * 5, 316 + Math.cos(orbit) * 16);
-    camera.lookAt(-70 + Math.sin(t * 0.09) * 8, 3, 0);
+    partPoints.visible = false;
+    if (dustPoints) dustPoints.visible = false;
+    if (trailPts) trailPts.visible = false;
+    ringPool.forEach((m) => (m.visible = false));
+
+    const isTitle = menuStage === 'title';
+    const isMap = menuStage === 'map';
+    menuGroup.visible = isTitle;
+    if (stageGroup) stageGroup.visible = !isTitle && !isMap;
+
+    if (stageShipyardRoot) stageShipyardRoot.visible = menuStage === 'shipyard';
+    if (stageStationRoot) stageStationRoot.visible = menuStage === 'station';
+    if (stageEventRoot) stageEventRoot.visible = menuStage === 'event';
+    if (stageEndRoot) stageEndRoot.visible = menuStage === 'end';
+
+    if (menuStage === 'shipyard') {
+      applyShipyardOptions(menuStageOpts);
+    }
+    if (menuStage === 'end') {
+      const won = !!menuStageOpts.won;
+      if (stageEndShip) stageEndShip.visible = won;
+      if (stageEndDerelict) stageEndDerelict.visible = !won;
+    }
+    return true;
+  }
+
+  function setShipyardView(opts) {
+    if (!ready) return false;
+    ensureMenuStages();
+    if (opts) {
+      menuStageOpts = Object.assign({}, menuStageOpts, opts);
+      applyShipyardOptions(opts);
+    }
+    return true;
+  }
+
+  function setQualityMode(hq) {
+    perfLocked = !!hq;
+    if (hq) {
+      V.dpr = Math.min(window.devicePixelRatio || 1, api.coarse ? 1.4 : 1.75);
+    }
+    resize();
+    return perfLocked;
+  }
+
+  function getQualityMode() { return perfLocked; }
+
+  function renderMenu(t, dt) {
+    notePerf(dt);
+    S.time = t;
+    if (dustPoints) dustPoints.visible = false;
+    postSpeed = 0;
+    if (compMat.uniforms.uSpeed) compMat.uniforms.uSpeed.value = 0;
+    if (galleryLamp) galleryLamp.intensity = 0;
+    worldGroup.visible = false;
+
+    if (menuStage === 'map') {
+      menuGroup.visible = false;
+      if (stageGroup) stageGroup.visible = false;
+      if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 0.46;
+      if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 0.9;
+      camera.position.set(0, 60, 260);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      bgMat.uniforms.uCam.value.set(Math.sin(t * 0.04) * 0.16, Math.cos(t * 0.03) * 0.10);
+      bgMat.uniforms.uYaw.value = t * 0.015;
+      renderFrame();
+      return;
+    }
+
+    if (menuStage === 'shipyard' && stageShipyardRoot) {
+      menuGroup.visible = false;
+      if (stageGroup) stageGroup.visible = true;
+      if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 0.42;
+      if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 1.02;
+      const fov = 34;
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      if (stageAutoSpin) stageTargetYaw += dt * 0.16;
+      stageOrbitYaw += (stageTargetYaw - stageOrbitYaw) * (1 - Math.exp(-8 * dt));
+      stageOrbitElev += (stageTargetElev - stageOrbitElev) * (1 - Math.exp(-8 * dt));
+      const dist = 104;
+      const ce = Math.cos(stageOrbitElev);
+      const centerX = 0, centerY = 3, centerZ = 0;
+      camera.position.set(
+        centerX + Math.cos(stageOrbitYaw) * dist * ce,
+        centerY + Math.sin(stageOrbitElev) * dist,
+        centerZ + Math.sin(stageOrbitYaw) * dist * ce
+      );
+      // Push ship slightly left on wide screens so the right 42% config panel stays clear
+      const fwd = new T.Vector3(centerX - camera.position.x, centerY - camera.position.y, centerZ - camera.position.z).normalize();
+      const right = new T.Vector3().crossVectors(fwd, new T.Vector3(0, 1, 0)).normalize();
+      const shift = V.aspect > 1.15 ? 16 : 0;
+      camera.lookAt(centerX + right.x * shift, centerY + (V.aspect <= 1.15 ? -8 : 0), centerZ + right.z * shift);
+      camera.updateMatrixWorld();
+
+      lightRig.position.set(0, 0, 0);
+      const hullId = menuStageOpts.hullId || 'tug';
+      if (menuFill) menuFill.intensity = 2.6;
+      if (menuRim) {
+        menuRim.color.setHex(hullId === 'hauler' ? 0xffc36b : hullId === 'courier' ? 0x5ab8ff : 0x7fe6ff);
+        menuRim.intensity = 2.8;
+      }
+      if (menuKey) menuKey.intensity = 2.2;
+      if (menuHead) menuHead.intensity = 1.6;
+      if (menuShipLight) menuShipLight.intensity = 0;
+      if (galleryLamp) {
+        galleryLamp.intensity = 0.65;
+        galleryLamp.position.copy(camera.position);
+        galleryLamp.target.position.set(0, 2, 0);
+        galleryLamp.target.updateMatrixWorld();
+      }
+      if (hemiLight) hemiLight.intensity = 1.8;
+
+      if (shipyardShip && shipyardShip.userData && shipyardShip.userData.ship) {
+        const su = shipyardShip.userData.ship;
+        shipyardShip.position.y = Math.sin(t * 0.9) * 0.65;
+        if (su.bank) {
+          su.bank.rotation.x = Math.sin(t * 0.5) * 0.03;
+          su.bank.rotation.z = Math.sin(t * 0.37) * 0.02;
+        }
+        (su.flames || []).forEach((f, i) => {
+          const len = (i % 2 ? 7 : 10) + Math.sin(t * 9 + i) * 1.1;
+          f.scale.x = len;
+          f.position.x = -25.4 - len / 2;
+          f.material.opacity = 0.24;
+        });
+        (su.glows || []).forEach((s, i) => {
+          const sc = (i % 2 ? 7 : 13) + Math.sin(t * 3 + i) * 1.1;
+          s.scale.set(sc, sc, 1);
+          s.material.opacity = i % 2 ? 0.5 : 0.32;
+        });
+      }
+      bgMat.uniforms.uCam.value.set(Math.sin(t * 0.03) * 0.1, Math.cos(t * 0.03) * 0.08);
+      bgMat.uniforms.uYaw.value = stageOrbitYaw * 0.35;
+      renderFrame();
+      return;
+    }
+
+    if (menuStage === 'station' && stageStationRoot) {
+      menuGroup.visible = false;
+      if (stageGroup) stageGroup.visible = true;
+      if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 0.72;
+      if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 0.92;
+      if (Math.abs(camera.fov - 38) > 0.01) { camera.fov = 38; camera.updateProjectionMatrix(); }
+      const a = 0.55 + Math.sin(t * 0.09) * 0.18;
+      camera.position.set(Math.sin(a) * 170, 72 + Math.sin(t * 0.14) * 4, Math.cos(a) * 170);
+      camera.lookAt(-18, 4, 8);
+      camera.updateMatrixWorld();
+      lightRig.position.set(0, 0, 0);
+      const isShop = menuStageOpts.mood !== 'emerald';
+      if (menuFill) menuFill.intensity = 2.0;
+      if (menuRim) {
+        menuRim.color.setHex(isShop ? 0xffc36b : 0x7bf2a8);
+        menuRim.intensity = 2.4;
+      }
+      if (menuKey) menuKey.intensity = 2.0;
+      if (menuHead) menuHead.intensity = 1.4;
+      if (menuShipLight) menuShipLight.intensity = 0;
+      if (hemiLight) hemiLight.intensity = 1.5;
+      if (stageStation && stageStation.userData && stageStation.userData.station) {
+        const ud = stageStation.userData.station;
+        if (ud.ringG) ud.ringG.rotation.y = t * 0.14;
+        if (ud.mastTip) ud.mastTip.material = Math.sin(t * 2.6) > 0.1 ? MAT.roseLight : MAT.hullDark;
+      }
+      if (stageParkedShip) stageParkedShip.position.y = 6 + Math.sin(t * 0.8) * 1.2;
+      bgMat.uniforms.uCam.value.set(Math.sin(t * 0.03) * 0.12, 0.04);
+      bgMat.uniforms.uYaw.value = a * 0.25;
+      renderFrame();
+      return;
+    }
+
+    if (menuStage === 'event' && stageEventRoot) {
+      menuGroup.visible = false;
+      if (stageGroup) stageGroup.visible = true;
+      if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 0.65;
+      if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 0.96;
+      if (Math.abs(camera.fov - 35) > 0.01) { camera.fov = 35; camera.updateProjectionMatrix(); }
+      const a = 0.72 + t * 0.16;
+      const dist = 128;
+      camera.position.set(Math.cos(a) * dist, 34, Math.sin(a) * dist);
+      const fwd = new T.Vector3(-camera.position.x, -camera.position.y, -camera.position.z).normalize();
+      const right = new T.Vector3().crossVectors(fwd, new T.Vector3(0, 1, 0)).normalize();
+      const shift = V.aspect > 1.15 ? 24 : 0;
+      camera.lookAt(right.x * shift, 2, right.z * shift);
+      camera.updateMatrixWorld();
+      lightRig.position.set(0, 0, 0);
+      if (menuFill) menuFill.intensity = 2.0;
+      if (menuRim) { menuRim.color.setHex(0xb48cff); menuRim.intensity = 2.6; }
+      if (menuKey) menuKey.intensity = 1.9;
+      if (menuHead) menuHead.intensity = 1.2;
+      if (menuShipLight) menuShipLight.intensity = 0;
+      if (hemiLight) hemiLight.intensity = 1.4;
+      if (stageDerelict && stageDerelict.userData && stageDerelict.userData.derelict) {
+        const ud = stageDerelict.userData.derelict;
+        const on = Math.sin(t * 2.4) > 0;
+        if (ud.hazardMat) ud.hazardMat.color.setHex(on ? 0xffb266 : 0x3a2a18);
+        if (ud.glow) ud.glow.material.opacity = on ? 0.4 : 0;
+      }
+      bgMat.uniforms.uCam.value.set(0.06, 0.05);
+      bgMat.uniforms.uYaw.value = a * 0.3;
+      renderFrame();
+      return;
+    }
+
+    if (menuStage === 'end' && stageEndRoot) {
+      menuGroup.visible = false;
+      if (stageGroup) stageGroup.visible = true;
+      const won = !!menuStageOpts.won;
+      if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = won ? 0.92 : 0.45;
+      if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = won ? 1.05 : 0.85;
+      if (Math.abs(camera.fov - 36) > 0.01) { camera.fov = 36; camera.updateProjectionMatrix(); }
+      camera.position.set(Math.sin(t * 0.12) * 24, 48, 168);
+      camera.lookAt(0, 4, 0);
+      camera.updateMatrixWorld();
+      lightRig.position.set(0, 0, 0);
+      if (menuFill) menuFill.intensity = won ? 2.6 : 1.5;
+      if (menuRim) { menuRim.color.setHex(won ? 0xffc36b : 0xff5c7c); menuRim.intensity = 2.8; }
+      if (menuKey) menuKey.intensity = won ? 2.4 : 1.1;
+      if (menuHead) menuHead.intensity = 1.5;
+      if (menuShipLight) menuShipLight.intensity = won ? 18 : 0;
+      if (hemiLight) hemiLight.intensity = won ? 2.0 : 1.0;
+      if (won && stageEndShip && stageEndShip.userData && stageEndShip.userData.ship) {
+        const su = stageEndShip.userData.ship;
+        stageEndShip.position.y = 6 + Math.sin(t * 0.9) * 1.4;
+        stageEndShip.rotation.y = 0.62 + Math.sin(t * 0.2) * 0.06;
+        (su.flames || []).forEach((f) => { f.scale.x = 11 + Math.sin(t * 9) * 1.5; f.position.x = -25.4 - f.scale.x / 2; f.material.opacity = 0.34; });
+      }
+      if (!won && stageEndDerelict) {
+        stageEndDerelict.rotation.y = 0.4 + t * 0.08;
+        stageEndDerelict.rotation.z = Math.sin(t * 0.3) * 0.08;
+      }
+      bgMat.uniforms.uCam.value.set(Math.sin(t * 0.04) * 0.12, 0);
+      bgMat.uniforms.uYaw.value = 0;
+      renderFrame();
+      return;
+    }
+
+    // Default: 'title' stage (framed on right side for left-aligned title menu)
+    if (bgMat.uniforms.uBg) bgMat.uniforms.uBg.value = 1;
+    menuGroup.visible = true;
+    if (stageGroup) stageGroup.visible = false;
+    if (camera.fov !== V.menuFov) {
+      camera.fov = V.menuFov;
+      camera.updateProjectionMatrix();
+    }
+    const orbit = Math.sin(t * 0.11) * 0.2;
+    const isWide = V.aspect > 1.15;
+    camera.position.set((isWide ? 28 : 0) + Math.sin(orbit) * 38, 114 + Math.sin(t * 0.17) * 4, 352 + Math.cos(orbit) * 14);
+    camera.lookAt((isWide ? -185 : -96) + Math.sin(t * 0.09) * 7, 38, 70);
     camera.updateMatrixWorld();
     lightRig.position.set(0, 0, 0);
-    if (menuFill) menuFill.intensity = 1.25;
+    if (menuFill) menuFill.intensity = 3.4;
+    if (menuRim) { menuRim.color.setHex(0x8fd6ff); menuRim.intensity = 2.6; }
+    if (menuKey) menuKey.intensity = 2.2;
+    if (menuHead) menuHead.intensity = 2.2;
+    if (menuShipLight) menuShipLight.intensity = 30;
+    if (hemiLight) hemiLight.intensity = 2.4;
+    if (compMat.uniforms.uExposure) compMat.uniforms.uExposure.value = 1.06;
     bgMat.uniforms.uCam.value.set(Math.sin(t * 0.05) * 0.2, Math.cos(t * 0.04) * 0.12);
-    if (menuPlanetMat) menuPlanetMat.uniforms.uTime.value = t;
+    bgMat.uniforms.uYaw.value = 0;
+    if (menuPlanetMat && menuPlanetMat.uniforms && menuPlanetMat.uniforms.uTime) menuPlanetMat.uniforms.uTime.value = t;
+    if (menuPlanetUpdate) menuPlanetUpdate(t);
     if (menuShip) {
       const su = menuShip.userData.ship;
-      menuShip.position.y = 2 + Math.sin(t * 0.8) * 1.6;
-      menuShip.rotation.y = 0.30 + Math.sin(t * 0.23) * 0.14;
-      su.bank.rotation.x = 0.22 + Math.sin(t * 0.31) * 0.06;
-      su.flames.forEach((f) => {
+      menuShip.position.x = isWide ? -102 : -142;
+      menuShip.position.y = 58 + Math.sin(t * 0.8) * 1.5;
+      menuShip.rotation.y = 0.74 + Math.sin(t * 0.23) * 0.08;
+      if (su.bank) su.bank.rotation.x = 0.52 + Math.sin(t * 0.31) * 0.05;
+      (su.flames || []).forEach((f) => {
         const len = 7.5 + Math.sin(t * 9) * 1.2;
         f.scale.x = len;
         f.position.x = -25.4 - len / 2;
         f.material.opacity = 0.26;
       });
-      su.glows.forEach((s, i) => {
+      (su.glows || []).forEach((s, i) => {
         const sc = (i % 2 ? 5.5 : 13) + Math.sin(t * 3 + i) * 1.4;
         s.scale.set(sc, sc, 1);
         s.material.opacity = i % 2 ? 0.6 : 0.4;
@@ -2374,13 +3855,19 @@
     renderFrame();
   }
   api.renderMenu = renderMenu;
+  api.setMenuStage = setMenuStage;
+  api.setShipyardView = setShipyardView;
+  api.setQualityMode = setQualityMode;
+  api.getQualityMode = getQualityMode;
+  api.gallery = buildGallery;
+  api._info = () => {
+    const r = renderer.info.render;
+    return { tris: r.triangles, calls: r.calls, geometries: renderer.info.memory.geometries };
+  };
+  api.renderGallery = renderGallery;
 
   function showMenu() {
-    S.mode = 'menu';
-    worldGroup.visible = false;
-    menuGroup.visible = true;
-    partPoints.visible = false;
-    ringPool.forEach((m) => (m.visible = false));
+    setMenuStage('title');
   }
   api.showMenu = showMenu;
 

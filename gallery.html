@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPACESONG · 3D model gallery</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04070c; overflow: hidden; color: #cfe6f5;
+    font: 12px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; left: 18px; top: 15px; pointer-events: none; letter-spacing: .08em; text-shadow: 0 1px 8px #000; }
+  #hud b { font-size: 17px; color: #fff; letter-spacing: .18em; text-transform: uppercase; }
+  #hud .k { color: #64879c; }
+  #err { position: fixed; left: 18px; bottom: 15px; color: #ff7c9c; white-space: pre-wrap; max-width: 74ch; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud"></div>
+<div id="err"></div>
+<script src="vendor/three.min.js"></script>
+<script src="gl3d.js"></script>
+<script src="models/sky.js"></script>
+<script src="models/ship.js"></script>
+<script src="models/structures.js"></script>
+<script src="models/debris.js"></script>
+<script src="models/wraith.js"></script>
+<script src="models/enemies.js"></script>
+<script src="models/modules.js"></script>
+<script>
+(function () {
+  'use strict';
+  const GL = window.SpacesongGL;
+  const q = new URLSearchParams(location.search);
+  const model = q.get('model') || 'ship';
+  const view = { w: innerWidth, h: innerHeight, dpr: 1 };
+  const errs = window.__ssErrors || (window.__ssErrors = []);
+  addEventListener('error', (e) => errs.push(String(e.message)));
+  const errEl = document.getElementById('err');
+  const hud = document.getElementById('hud');
+  if (!GL || !GL.supported) {
+    errEl.textContent = (GL && GL.error) || 'WebGL2 unavailable';
+    return;
+  }
+  try {
+    GL.init({ view, world: 7200 });
+    GL.gallery({
+      model,
+      kind: q.get('kind') || 'ore',
+      type: q.get('type') || 'raider',
+      id: q.get('id') || 'cargo',
+      yaw: q.has('yaw') ? parseFloat(q.get('yaw')) : 0.9,
+      elev: q.has('elev') ? parseFloat(q.get('elev')) : 0.26,
+      dist: q.has('dist') ? parseFloat(q.get('dist')) : 1,
+      spin: q.get('spin') !== '0',
+    });
+  } catch (err) {
+    errs.push(String((err && err.stack) || err));
+  }
+  function resize() { view.w = innerWidth; view.h = innerHeight; GL.resize(); }
+  addEventListener('resize', resize);
+
+  let last = performance.now(), frames = 0, acc = 0, fps = 0, stats = null;
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.0005, (now - last) / 1000));
+    last = now;
+    acc += dt; frames++;
+    if (acc > 0.4) {
+      fps = Math.round(frames / acc); acc = 0; frames = 0;
+      stats = GL._info ? GL._info() : null;
+      hud.innerHTML = '<b>' + model + '</b> &nbsp; <span class="k">tris</span> ' +
+        (stats ? stats.tris : '?') + ' &nbsp; <span class="k">calls</span> ' +
+        (stats ? stats.calls : '?') + ' &nbsp; <span class="k">fps</span> ' + fps;
+    }
+    if (GL) GL.renderGallery(now / 1000, dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  setInterval(() => {
+    errEl.textContent = errs.length ? errs.slice(-4).join('\n') : '';
+  }, 500);
+})();
+</script>
+</body>
+</html>

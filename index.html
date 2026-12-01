@@ -4,41 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070d18'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%237fe6ff' stroke-width='2' opacity='.8'/%3E%3Cpath d='M16 10l4 6-4 6-4-6z' fill='%237fe6ff'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23121624'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23c9974c' stroke-width='1.8'/%3E%3Cpath d='M16 7l4 9-4 9-4-9z' fill='%23f1cf87'/%3E%3C/svg%3E" />
 <title>SPACESONG · 太空挽歌</title>
+<link rel="stylesheet" href="rogue/ui/theme.css?v=2" />
 <style>
-  :root {
-    --bg: #04060c;
-    --ink: #dff1ff;
-    --dim: #7f9bb4;
-    --cyan: #7fe6ff;
-    --amber: #ffc36b;
-    --rose: #ff7c9c;
-    --violet: #b48cff;
-    --line: rgba(127, 230, 255, .22);
-    --panel: rgba(8, 16, 28, .86);
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    --safe-t: env(safe-area-inset-top, 0px);
-    --safe-r: env(safe-area-inset-right, 0px);
-    --safe-b: env(safe-area-inset-bottom, 0px);
-    --safe-l: env(safe-area-inset-left, 0px);
-  }
-
-  * { box-sizing: border-box; }
-
-  html, body {
-    height: 100%;
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    overflow: hidden;
-    font-family: var(--sans);
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
-  }
-
   #gl {
     position: fixed;
     inset: 0;
@@ -75,54 +44,35 @@
   #fatal[hidden] { display: none; }
   #fatal strong { color: #ffc36b; font-weight: 600; }
 
-  .sr-only {
-    position: absolute;
-    width: 1px; height: 1px;
-    margin: -1px; padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* ---------- dialogs ---------- */
+  /* ---------- dialogs (Chrono Ark x Slay the Spire tactile style) ---------- */
   dialog {
     position: fixed;
     inset: 0;
     margin: auto;
-    width: min(560px, calc(100vw - 32px));
-    max-height: calc(100svh - 32px);
+    width: min(640px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100svh - 28px);
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    background:
-      radial-gradient(120% 90% at 12% 0%, rgba(60, 140, 200, .18), transparent 60%),
-      radial-gradient(90% 70% at 100% 100%, rgba(150, 90, 255, .13), transparent 60%),
-      var(--panel);
-    color: var(--ink);
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, .5),
-      0 24px 80px rgba(0, 0, 0, .7),
-      0 0 120px rgba(70, 180, 255, .08);
-    backdrop-filter: blur(14px) saturate(120%);
-    overflow: auto;
+    border: 0;
+    background: transparent;
+    color: var(--ink-primary);
+    overflow: visible;
     overscroll-behavior: contain;
     opacity: 0;
-    transform: translateY(10px) scale(.985);
+    transform: translateY(10px);
     transition:
-      opacity .26s ease, transform .26s cubic-bezier(.2, .8, .3, 1),
-      display .26s allow-discrete, overlay .26s allow-discrete;
+      opacity .22s ease, transform .22s cubic-bezier(.2, .8, .3, 1),
+      display .22s allow-discrete, overlay .22s allow-discrete;
   }
 
   dialog[open] { opacity: 1; transform: none; }
 
   @starting-style {
-    dialog[open] { opacity: 0; transform: translateY(10px) scale(.985); }
+    dialog[open] { opacity: 0; transform: translateY(10px); }
   }
 
   dialog::backdrop {
-    background:
-      radial-gradient(circle at 50% 42%, rgba(10, 26, 48, .42), rgba(2, 4, 9, .80) 72%);
+    background: radial-gradient(ellipse at 50% 45%, rgba(24, 19, 36, .48), rgba(7, 8, 14, .90) 84%);
     overflow: hidden;
     overscroll-behavior: contain;
   }
@@ -131,247 +81,259 @@
 
   .panel {
     position: relative;
-    padding: clamp(22px, 4.4vw, 36px);
+    padding: clamp(24px, 3.6vw, 32px);
+    max-height: calc(100svh - 32px);
+    overflow: auto;
     z-index: 1;
   }
 
-  .shell::before,
-  .shell::after {
-    content: "";
-    position: absolute;
-    width: 22px; height: 22px;
-    border: 1px solid rgba(127, 230, 255, .55);
-    pointer-events: none;
-  }
-  .shell::before { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
-  .shell::after { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
-
   .kicker {
-    margin: 0 0 14px;
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: .28em;
-    text-transform: uppercase;
-    color: rgba(127, 230, 255, .68);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    color: var(--gold);
+  }
+  .kicker::before {
+    content: "◆";
+    font-size: 9px;
+    color: var(--brass);
   }
 
   h1 {
     margin: 0;
-    font-family: var(--sans);
-    font-size: clamp(34px, 8.4vw, 58px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: .12em;
-    color: #f2fbff;
-    text-shadow: 0 0 26px rgba(127, 230, 255, .45), 0 0 70px rgba(90, 160, 255, .25);
+    font-family: var(--font-display);
+    font-size: clamp(38px, 6vw, 62px);
+    font-weight: 700;
+    line-height: .96;
+    letter-spacing: .14em;
+    background: linear-gradient(180deg, #fff8e6 0%, #f1cf87 58%, #b37d32 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .82));
   }
 
-  h1.small { font-size: clamp(24px, 5.4vw, 32px); letter-spacing: .06em; }
+  h1.small {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 4.4vw, 32px);
+    letter-spacing: .1em;
+    color: var(--gold-bright);
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    filter: none;
+  }
 
   .cn {
-    margin: 10px 0 0;
-    font-family: var(--serif);
-    font-size: 13px;
-    letter-spacing: .62em;
-    color: var(--dim);
-    text-indent: .62em;
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: .66em;
+    color: var(--ink-secondary);
   }
 
   .lead {
-    margin: 22px 0 0;
-    font-size: 15px;
+    margin: 16px 0 0;
+    font-size: 14.5px;
     line-height: 1.85;
-    color: #b9d3e6;
+    color: var(--ink-secondary);
     text-wrap: pretty;
   }
-
-  .lead strong { color: var(--amber); font-weight: 600; }
+  .lead strong { color: var(--gold-bright); font-weight: 700; }
 
   .tiny {
-    margin: 16px 0 0;
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: .06em;
+    margin: 14px 0 0;
+    font-size: 12px;
+    letter-spacing: .04em;
     line-height: 1.7;
-    color: #66809a;
+    color: var(--ink-muted);
   }
 
   .row {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-    margin-top: 26px;
+    margin-top: 22px;
   }
 
-  button {
-    min-height: 46px;
-    min-width: 46px;
-    padding: 11px 22px;
-    border: 1px solid rgba(127, 230, 255, .42);
-    border-radius: 12px;
-    background:
-      linear-gradient(180deg, rgba(127, 230, 255, .16), rgba(127, 230, 255, .06));
-    color: #e6f8ff;
-    font-family: var(--sans);
-    font-size: 14px;
-    letter-spacing: .1em;
-    cursor: pointer;
-    transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  /* ---------- Full-bleed left-stage title dialog ---------- */
+  #dlg-title {
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: min(540px, 100vw);
+    height: 100svh;
+    max-height: 100svh;
   }
-
-  button:hover { background: rgba(127, 230, 255, .2); border-color: rgba(127, 230, 255, .7); box-shadow: 0 0 24px rgba(127, 230, 255, .18), inset 0 1px 0 rgba(255, 255, 255, .16); }
-  button:active { transform: translateY(1px); }
-  button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
-  button:disabled { opacity: .32; cursor: not-allowed; transform: none; box-shadow: none; }
-  button:disabled:hover { background: rgba(127, 230, 255, .08); border-color: rgba(127, 230, 255, .28); }
-
-  button.ghost {
-    background: transparent;
-    border-color: rgba(127, 230, 255, .2);
-    color: #9fc0d6;
-    box-shadow: none;
+  #dlg-title::backdrop {
+    background: linear-gradient(96deg, rgba(10, 12, 21, .94) 0%, rgba(12, 15, 25, .74) 36%, rgba(12, 15, 25, .08) 70%, transparent 100%);
   }
-  button.ghost:hover { background: rgba(127, 230, 255, .08); color: #dff4ff; border-color: rgba(127, 230, 255, .45); }
+  #dlg-title .title-shell {
+    height: 100%;
+    max-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(24px + var(--safe-t)) 28px calc(22px + var(--safe-b)) clamp(22px, 5vw, 48px);
+    overflow: auto;
+  }
+  .title-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .title-rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 240px;
+    margin: 14px 0;
+    color: var(--brass);
+    font-size: 10px;
+  }
+  .title-rule::before,
+  .title-rule::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(201, 151, 76, .75), transparent);
+  }
+  .title-actions {
+    display: grid;
+    gap: 8px;
+    margin-top: 22px;
+    max-width: 320px;
+  }
 
   details {
-    margin-top: 22px;
-    border-top: 1px solid rgba(127, 230, 255, .12);
-    padding-top: 16px;
+    margin-top: 18px;
+    border-top: 1px solid rgba(201, 151, 76, .24);
+    padding-top: 14px;
   }
-
   summary {
     cursor: pointer;
+    font-family: var(--font-display);
     font-size: 13px;
-    letter-spacing: .08em;
-    color: #8fb2ca;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--gold);
     list-style: none;
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 32px;
+    min-height: 30px;
   }
   summary::-webkit-details-marker { display: none; }
-  summary::before {
-    content: "+";
-    font-family: var(--mono);
-    color: var(--cyan);
-    width: 14px;
-    text-align: center;
-  }
-  details[open] summary::before { content: "−"; }
-  summary:hover { color: #d3ecff; }
+  summary::before { content: "▸"; color: var(--brass); width: 14px; text-align: center; }
+  details[open] summary::before { content: "▾"; }
+  summary:hover { color: var(--gold-bright); }
 
   .keys {
     display: grid;
-    gap: 9px;
-    margin: 14px 0 0;
+    gap: 8px;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
-    font-size: 13px;
-    color: #a8c4d8;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
   }
-
-  .keys li { display: flex; gap: 10px; align-items: baseline; line-height: 1.6; }
-
+  .keys li { display: flex; gap: 10px; align-items: baseline; line-height: 1.55; }
   kbd {
     display: inline-block;
-    min-width: 22px;
+    min-width: 24px;
     padding: 2px 7px;
-    border: 1px solid rgba(127, 230, 255, .28);
-    border-bottom-width: 2px;
-    border-radius: 6px;
-    background: rgba(127, 230, 255, .07);
-    font-family: var(--mono);
-    font-size: 11px;
-    color: #cfeaff;
+    border-radius: 4px;
+    border: 1px solid #6b5332;
+    border-bottom-width: 2.5px;
+    background: linear-gradient(180deg, #2b2722 0%, #1c1915 100%);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--gold);
     text-align: center;
     white-space: nowrap;
   }
 
-  @media (min-width: 960px) {
-    #dlg-title {
-      width: min(520px, 42vw);
-      margin-left: auto;
-      margin-right: clamp(24px, 4vw, 80px);
-    }
-  }
-
   /* ---------- station ---------- */
+  #dlg-station { width: min(780px, calc(100vw - 28px)); }
   .upgrades {
     list-style: none;
-    margin: 20px 0 0;
+    margin: 18px 0 0;
     padding: 0;
     display: grid;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
+  @media (max-width: 680px) { .upgrades { grid-template-columns: 1fr; } }
 
   .upg {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     padding: 12px 14px;
-    border: 1px solid rgba(127, 230, 255, .1);
-    border-radius: 12px;
-    background: rgba(127, 230, 255, .03);
+    border-radius: 5px;
+    border: 1.5px solid rgba(176, 140, 82, .32);
+    border-left: 4px solid var(--brass);
+    background: linear-gradient(180deg, #222636, #161925);
   }
-
   .upg-main { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
-
-  .upg-name { font-size: 14px; letter-spacing: .04em; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-
-  .pips { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; color: var(--cyan); }
-
-  .upg-desc { font-size: 12px; color: #7f9bb4; }
-
+  .upg-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-primary); }
+  .pips { font-size: 11px; letter-spacing: .16em; color: var(--gold); }
+  .upg-desc { font-size: 12px; color: var(--ink-secondary); line-height: 1.45; }
   .upg button {
-    min-height: 40px;
-    padding: 8px 14px;
-    font-family: var(--mono);
-    font-size: 12px;
-    letter-spacing: .04em;
+    min-height: 34px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1.5px solid #8f6b35;
+    background: linear-gradient(180deg, #4b361e, #281b0e);
+    color: #fff2d6;
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
     flex: 0 0 auto;
     white-space: nowrap;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 226, 168, .3);
+    transition: border-color .16s ease, filter .16s ease;
   }
-
-  .upg button.maxed { border-color: rgba(127, 230, 255, .1); background: transparent; }
-
-  .upg .cost { color: var(--amber); }
+  .upg button:hover:not(:disabled) {
+    border-color: var(--gold);
+    filter: brightness(1.12);
+  }
+  .upg button:disabled { opacity: .48; cursor: not-allowed; }
+  .upg button.maxed { border-color: rgba(176, 140, 82, .24); background: rgba(16, 19, 28, .6); color: var(--ink-muted); box-shadow: none; }
+  .upg .cost { color: var(--gold-bright); }
 
   /* ---------- end screen ---------- */
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
     gap: 10px;
-    margin: 24px 0 0;
+    margin: 20px 0 0;
     padding: 0;
     list-style: none;
   }
-
   .stats li {
-    padding: 12px 14px;
-    border: 1px solid rgba(127, 230, 255, .1);
-    border-radius: 12px;
-    background: rgba(127, 230, 255, .03);
+    padding: 11px 13px;
+    border-radius: 5px;
+    border: 1px solid rgba(201, 151, 76, .28);
+    background: rgba(15, 19, 29, .84);
   }
-
   .stats .label {
     display: block;
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-    color: #6d8aa3;
-    margin-bottom: 6px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-bottom: 5px;
   }
-
-  .stats .value { font-family: var(--mono); font-size: 20px; color: #eaf8ff; }
-
-  .end-msg { margin: 16px 0 0; font-size: 14px; line-height: 1.8; color: #a8c4d8; }
+  .stats .value { font-family: var(--font-display); font-size: 21px; font-weight: 700; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+  .end-msg { margin: 14px 0 0; font-family: var(--font-display); font-size: 15.5px; line-height: 1.85; color: var(--ink-secondary); }
 
   @media (prefers-reduced-motion: reduce) {
     dialog { transition: none; transform: none; }
-    button { transition: none; }
   }
 </style>
 </head>
@@ -383,77 +345,86 @@
 
   <!-- ============ 标题 ============ -->
   <dialog id="dlg-title" aria-labelledby="title-h">
-    <div class="panel shell">
-      <p class="kicker">Sector 09 · 失联区</p>
-      <h1 id="title-h" class="logo">SPACESONG</h1>
-      <p class="cn">太 空 挽 歌</p>
-      <p class="lead">第九星区已经死了。<br />你是这里唯一还在唱歌的船。</p>
-      <p class="lead" style="margin-top:14px;font-size:13px;color:#7f9bb4;">
-        引擎声会带你找到信标，也会把<strong style="color:#ff9db4;font-weight:500;">食声者</strong>引来。
-      </p>
-      <form method="dialog" class="row">
-        <button id="btn-start" value="start" autofocus>点火出发</button>
-        <button id="btn-howto" class="ghost" type="button" aria-expanded="false" aria-controls="howto">操作说明</button>
-      </form>
-      <p class="tiny">点亮 4 座信标 → 穿过星门 · 建议戴耳机</p>
-      <p class="tiny" id="best-line" hidden></p>
-      <details id="howto">
-        <summary>飞行手册</summary>
-        <ul class="keys">
-          <li><kbd>鼠标</kbd><span>转向瞄准 · 按住左键推进</span></li>
-          <li><kbd>A</kbd><kbd>D</kbd><span>左右转向（不用鼠标也能飞）</span></li>
-          <li><kbd>W</kbd><span>推进 · 消耗燃料 · 会发出声音</span></li>
-          <li><kbd>S</kbd><span>反推减速 · 声音更小</span></li>
-          <li><kbd>Space</kbd><span>加力冲刺 · 又快又吵</span></li>
-          <li><kbd>E</kbd><span>交互：采矿 / 搜刮 / 点亮信标 / 对接空间站</span></li>
-          <li><kbd>Q</kbd><span>共振脉冲 · 震开食声者，耗燃料</span></li>
-          <li><kbd>Esc</kbd><kbd>M</kbd><span>暂停 · 静音</span></li>
-        </ul>
-        <p class="tiny" style="margin-top:12px;">滑翔时引擎不发声，食声者会跟丢你。氧气持续消耗，硅冰和空间站能补。</p>
-        <p class="tiny" style="margin-top:8px;">触屏：在画面任意处按住拖动即可转向与推进，右下角 <kbd>E</kbd> / <kbd>Q</kbd> 对应交互与脉冲。</p>
-      </details>
+    <div class="title-shell">
+      <div class="title-top-bar">
+        <p class="kicker" style="margin:0;">第九星区 · 孤舰失联纪事</p>
+        <a class="tac-btn sm ghost" href="rogue.html" style="text-decoration:none;">肉鸽远征模式 ↗</a>
+      </div>
+
+      <div style="margin:auto 0;padding:18px 0;">
+        <h1 id="title-h" class="logo">SPACESONG</h1>
+        <p class="cn">太 空 挽 歌</p>
+        <div class="title-rule">❖</div>
+        <p class="lead">第九星区已经沉寂。<br />你是此地唯一仍在传唱航迹的船。</p>
+        <p class="lead" style="margin-top:12px;font-size:13.5px;color:var(--ink-secondary);">
+          引擎声会引领你寻获信标，也会把<strong style="color:var(--crimson-bright);font-weight:700;">食声者</strong>唤醒。
+        </p>
+        <form method="dialog" class="title-actions">
+          <button id="btn-start" class="tac-btn primary" value="start" autofocus>点火启航 · 进入星区 ▸</button>
+          <button id="btn-howto" class="tac-btn ghost" type="button" aria-expanded="false" aria-controls="howto">操作说明与飞行手册</button>
+        </form>
+        <p class="tiny">点亮 4 座古旧信标 → 穿过星门 · 建议佩戴耳机</p>
+        <p class="tiny" id="best-line" hidden></p>
+        <details id="howto">
+          <summary>航海操作手册</summary>
+          <ul class="keys">
+            <li><kbd>鼠标</kbd><span>左右转向（指针越靠边转得越快）· 回到准星中央即直飞 · 按住左键推进</span></li>
+            <li><kbd>A</kbd><kbd>D</kbd><span>左右转向（不用鼠标也能飞）</span></li>
+            <li><kbd>W</kbd><span>推进 · 消耗燃料 · 会发出声音</span></li>
+            <li><kbd>S</kbd><span>反推减速 · 声音更小</span></li>
+            <li><kbd>Space</kbd><span>加力冲刺 · 又快又吵</span></li>
+            <li><kbd>E</kbd><span>交互：采矿 / 搜刮 / 点亮信标 / 对接空间站</span></li>
+            <li><kbd>Q</kbd><span>共振脉冲 · 震开食声者，耗燃料</span></li>
+            <li><kbd>Esc</kbd><kbd>M</kbd><span>暂停 · 静音</span></li>
+          </ul>
+          <p class="tiny" style="margin-top:12px;">滑翔时引擎不发声，食声者会跟丢你。氧气持续消耗，硅冰和空间站能补。</p>
+          <p class="tiny" style="margin-top:8px;">触屏：在画面任意处按住拖动即可转向与推进，左右拖动改变航向；右下角 <kbd>E</kbd> / <kbd>Q</kbd> 对应交互与脉冲。</p>
+        </details>
+      </div>
+
+      <p class="tiny" style="margin:0;border-top:1px solid rgba(201,151,76,.22);padding-top:10px;">经典信标寻路模式 · 实时深空 3D</p>
     </div>
   </dialog>
 
   <!-- ============ 暂停 ============ -->
   <dialog id="dlg-pause" aria-labelledby="pause-h">
-    <div class="panel">
-      <p class="kicker">Systems holding</p>
-      <h1 id="pause-h" class="small">暂停</h1>
-      <p class="lead" style="margin-top:14px;font-size:13px;color:#7f9bb4;">引擎怠速，星区也在等你。</p>
+    <div class="panel tac-frame">
+      <p class="kicker">航行暂歇</p>
+      <h1 id="pause-h" class="small">引擎怠速停泊</h1>
+      <p class="lead" style="margin-top:12px;font-size:14px;">风浪与信标都在星海中静候。</p>
       <form method="dialog" class="row">
-        <button id="btn-resume" value="resume" autofocus>继续航行</button>
-        <button id="btn-restart" class="ghost" value="restart">重新开始</button>
-        <button id="btn-quit" class="ghost" value="quit">返回标题</button>
+        <button id="btn-resume" class="tac-btn primary" value="resume" autofocus>继续航行</button>
+        <button id="btn-restart" class="tac-btn ghost" value="restart">重新起航</button>
+        <button id="btn-quit" class="tac-btn danger" value="quit">返回标题</button>
       </form>
     </div>
   </dialog>
 
   <!-- ============ 空间站 ============ -->
   <dialog id="dlg-station" aria-labelledby="station-h">
-    <div class="panel">
-      <p class="kicker">Relay Station · 补给中继</p>
-      <h1 id="station-h" class="small">补给与改装</h1>
-      <p class="lead" style="margin-top:14px;font-size:13px;">
-        持有 <strong id="ore-count">0</strong> 单位矿石 · 对接时补满氧气并加注 25 燃料
+    <div class="panel tac-frame emerald">
+      <p class="kicker">安全停泊站</p>
+      <h1 id="station-h" class="small">中继补给与改装</h1>
+      <p class="lead" style="margin-top:12px;font-size:14px;">
+        持有 <strong id="ore-count">0</strong> 单位矿石 · 对接已补满氧气并加注 25 燃料
       </p>
       <ul id="upgrades" class="upgrades"></ul>
       <form method="dialog" class="row">
-        <button value="leave" autofocus>离站</button>
+        <button class="tac-btn primary" value="leave" autofocus>离站启航 ▸</button>
       </form>
     </div>
   </dialog>
 
   <!-- ============ 结算 ============ -->
   <dialog id="dlg-end" aria-labelledby="end-h">
-    <div class="panel">
-      <p class="kicker" id="end-kicker">Signal lost</p>
+    <div class="panel tac-frame">
+      <p class="kicker" id="end-kicker">航程终焉</p>
       <h1 id="end-h" class="small">船体解体</h1>
       <p class="end-msg" id="end-msg"></p>
       <ul class="stats" id="end-stats"></ul>
       <form method="dialog" class="row">
-        <button id="btn-again" value="again" autofocus>再来一次</button>
-        <button id="btn-home" class="ghost" value="home">返回标题</button>
+        <button id="btn-again" class="tac-btn primary" value="again" autofocus>再次起航 ▸</button>
+        <button id="btn-home" class="tac-btn ghost" value="home">返回标题</button>
       </form>
     </div>
   </dialog>
@@ -462,6 +433,11 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="gl3d.js"></script>
+  <script src="models/sky.js"></script>
+  <script src="models/ship.js"></script>
+  <script src="models/structures.js"></script>
+  <script src="models/debris.js"></script>
+  <script src="models/wraith.js"></script>
 
   <script>
   /* ============================================================
@@ -512,7 +488,7 @@
     let announce = (msg) => { sr.textContent = msg; };
 
     /* ---------- 画布 / 视口 ---------- */
-    const view = { w: 0, h: 0, dpr: 1, zoom: 1 };
+    const view = { w: 0, h: 0, dpr: 1 };
     const SAFE = { t: 0, r: 0, b: 0, l: 0 };
 
     function readSafeArea() {
@@ -530,7 +506,6 @@
       view.h = window.innerHeight;
       cvs.width = Math.round(view.w * view.dpr);
       cvs.height = Math.round(view.h * view.dpr);
-      view.zoom = clamp(Math.min(view.w, view.h) / 880, 0.62, 1.18);
       readSafeArea();
       if (window.SpacesongGL && window.SpacesongGL.ready) window.SpacesongGL.resize();
     }
@@ -538,8 +513,30 @@
     resize();
 
     /* ==========================================================
-       声音：全部程序化合成，没有音频文件
+       声音：全部程序化合成，没有音频文件。
+       氛围底噪是一条很慢的“太空摇篮曲”：
+       恒定的 D / A 长音托底，四个和弦每 17.5 秒换一次，
+       用很长的滑音过渡，偶尔落下音乐盒般的泛音；
+       所有声音都经过一段程序化混响，尽量柔和、不刺耳。
        ========================================================== */
+    function makeReverbIR(ac, seconds, decay) {
+      const rate = ac.sampleRate;
+      const len = Math.floor(rate * seconds);
+      const buf = ac.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const n = Math.random() * 2 - 1;
+          lp = lp * 0.86 + n * 0.14;           // 滤掉刺耳高频，只留柔和的尾巴
+          const fadeIn = Math.min(1, i / (rate * 0.03));
+          d[i] = lp * Math.pow(1 - t, decay) * fadeIn;
+        }
+      }
+      return buf;
+    }
+
     class Sound {
       constructor() {
         this.ctx = null;
@@ -548,6 +545,10 @@
         try { this.muted = localStorage.getItem('spacesong.muted') === '1'; } catch (e) { /* 隐私模式 */ }
         this._eng = -1;
         this._danger = -1;
+        this._chord = 0;
+        this._nextChord = 0;
+        this._bellAt = 0;
+        this._schedUntil = 0;
       }
 
       init() {
@@ -555,89 +556,238 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         const ac = (this.ctx = new AC());
-        const master = (this.master = ac.createGain());
-        master.gain.value = this.muted ? 0 : 0.6;
-        master.connect(ac.destination);
+        const now = ac.currentTime;
 
-        // 共享噪声源（棕噪声，用作风、引擎、撞击）
-        const len = Math.floor(ac.sampleRate * 2);
-        const buf = ac.createBuffer(1, len, ac.sampleRate);
-        const d = buf.getChannelData(0);
+        // 总输出：轻压缩，避免和弦、铃音、引擎叠加时削波
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.knee.value = 26; comp.ratio.value = 3.2;
+        comp.attack.value = 0.02; comp.release.value = 0.5;
+        comp.connect(ac.destination);
+
+        const master = (this.master = ac.createGain());
+        master.gain.value = this.muted ? 0 : 0.62;
+        master.connect(comp);
+
+        // 程序化混响：指数衰减的柔和噪声当作脉冲响应
+        const rev = ac.createConvolver();
+        rev.buffer = makeReverbIR(ac, 3.6, 2.2);
+        const revOut = ac.createGain(); revOut.gain.value = 0.5;
+        rev.connect(revOut).connect(master);
+        this.rev = rev;
+
+        const bus = (gain, send) => {
+          const g = ac.createGain(); g.gain.value = gain; g.connect(master);
+          const s = ac.createGain(); s.gain.value = send; g.connect(s).connect(rev);
+          return g;
+        };
+        this.musicBus = bus(0.46, 0.55);   // 氛围音乐
+        this.sfxBus = bus(1.0, 0.26);      // 操作音效
+
+        // 共享噪声源（棕噪声：气流、引擎、撞击）
+        // 尾巴与开头做等功率交叉淡化，循环时没有接缝的“咔哒”声
+        const rate = ac.sampleRate;
+        const fade = Math.floor(rate * 0.5);
+        const len = Math.floor(rate * 6);
+        const tmp = new Float32Array(len + fade);
         let last = 0;
-        for (let i = 0; i < len; i++) {
+        for (let i = 0; i < tmp.length; i++) {
           const w = Math.random() * 2 - 1;
           last = (last + 0.02 * w) / 1.02;
-          d[i] = last * 3.4;
+          tmp[i] = last * 3.4;
         }
+        const buf = ac.createBuffer(1, len, rate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < fade; i++) {
+          const a = Math.sqrt(i / fade);
+          const b = Math.sqrt(1 - i / fade);
+          d[i] = tmp[i] * a + tmp[len + i] * b;
+        }
+        for (let i = fade; i < len; i++) d[i] = tmp[i];
         this.noise = buf;
 
-        // 风声
-        const wind = ac.createBufferSource(); wind.buffer = buf; wind.loop = true;
-        const windBp = ac.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 420; windBp.Q.value = 0.7;
-        const windGain = ac.createGain(); windGain.gain.value = 0.05;
-        wind.connect(windBp).connect(windGain).connect(master);
-        wind.start();
-        const windLfo = ac.createOscillator(); windLfo.frequency.value = 0.045;
-        const windLfoGain = ac.createGain(); windLfoGain.gain.value = 250;
-        windLfo.connect(windLfoGain).connect(windBp.frequency); windLfo.start();
+        // 极轻的舱内气流，给安静留一点温度
+        const air = ac.createBufferSource(); air.buffer = buf; air.loop = true;
+        const airLp = ac.createBiquadFilter(); airLp.type = 'lowpass'; airLp.frequency.value = 300; airLp.Q.value = 0.4;
+        const airGain = ac.createGain(); airGain.gain.value = 0.02;
+        air.connect(airLp).connect(airGain).connect(this.musicBus);
+        air.start(now);
 
-        // 和声铺底（Dm 加九音，空旷但不安）
-        const padGain = ac.createGain(); padGain.gain.value = 0.055;
-        const padFilter = ac.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 560; padFilter.Q.value = 2.4;
-        padGain.connect(padFilter).connect(master);
-        [73.42, 110, 146.83, 174.61].forEach((f, i) => {
-          const o = ac.createOscillator();
-          o.type = i % 2 ? 'sine' : 'triangle';
-          o.frequency.value = f;
-          o.detune.value = (i - 1.5) * 6;
-          const g = ac.createGain(); g.gain.value = 0.26 / (i + 1);
-          o.connect(g).connect(padGain);
-          o.start();
+        // 和声垫：六个声部，每个声部两只轻微失谐的振荡器
+        const padFilter = ac.createBiquadFilter();
+        padFilter.type = 'lowpass'; padFilter.frequency.value = 1250; padFilter.Q.value = 0.55;
+        const padLevel = ac.createGain();
+        padLevel.gain.setValueAtTime(0.0001, now);
+        padLevel.gain.setTargetAtTime(0.75, now, 2.4);   // 八秒左右的淡入
+        padFilter.connect(padLevel).connect(this.musicBus);
+
+        const breath = ac.createOscillator(); breath.frequency.value = 0.032;
+        const breathAmt = ac.createGain(); breathAmt.gain.value = 0.1;
+        breath.connect(breathAmt).connect(padLevel.gain); breath.start(now);
+
+        const drift = ac.createOscillator(); drift.frequency.value = 0.017;
+        const driftAmt = ac.createGain(); driftAmt.gain.value = 240;
+        drift.connect(driftAmt).connect(padFilter.frequency); drift.start(now);
+
+        const pans = [-0.5, 0.5, -0.32, 0.32, -0.12, 0.14];
+        const vols = [0.15, 0.13, 0.115, 0.105, 0.10, 0.09];
+        this.padVoices = pans.map((pan, i) => {
+          const p = ac.createStereoPanner(); p.pan.value = pan;
+          const g = ac.createGain(); g.gain.value = vols[i];
+          p.connect(g).connect(padFilter);
+          const oscs = [-5.5, 5.5].map((det) => {
+            const o = ac.createOscillator();
+            o.type = i < 2 ? 'triangle' : 'sine';
+            o.frequency.value = 110;
+            o.detune.value = det;
+            o.connect(p);
+            o.start(now);
+            return o;
+          });
+          // 极慢的左右漂移，让和声像在舱外慢慢转身
+          const panLfo = ac.createOscillator();
+          panLfo.frequency.value = 0.011 + i * 0.0033;
+          const panAmt = ac.createGain(); panAmt.gain.value = 0.12;
+          panLfo.connect(panAmt).connect(p.pan);
+          panLfo.start(now);
+          return { oscs };
         });
-        const padLfo = ac.createOscillator(); padLfo.frequency.value = 0.06;
-        const padLfoGain = ac.createGain(); padLfoGain.gain.value = 270;
-        padLfo.connect(padLfoGain).connect(padFilter.frequency); padLfo.start();
 
-        // 引擎
-        const eng = ac.createBufferSource(); eng.buffer = buf; eng.loop = true;
-        const engLp = ac.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 300;
-        const engGain = ac.createGain(); engGain.gain.value = 0;
-        eng.connect(engLp).connect(engGain).connect(master);
-        eng.start();
-        this.engGain = engGain;
-        this.engFilter = engLp;
+        // 四段和弦，全部落在 D 大调里；共同音多，滑音就安静
+        this.chords = [
+          [73.42, 110.00, 185.00, 277.18, 329.63, 440.00],  // Dmaj9
+          [73.42, 110.00, 146.83, 220.00, 277.18, 369.99],  // Bm7
+          [73.42, 110.00, 196.00, 246.94, 293.66, 369.99],  // Gmaj7 / D
+          [73.42, 110.00, 164.81, 220.00, 246.94, 329.63],  // Asus4
+        ];
+        this.padVoices.forEach((v, i) => {
+          v.oscs.forEach((o) => { o.frequency.setValueAtTime(this.chords[0][i], now); });
+        });
 
-        // 危险微光：食声者靠近时浮出的高频
-        const sh = ac.createOscillator(); sh.type = 'sine'; sh.frequency.value = 1174.66;
-        const shGain = ac.createGain(); shGain.gain.value = 0;
-        const shTrem = ac.createOscillator(); shTrem.frequency.value = 5.2;
-        const shTremGain = ac.createGain(); shTremGain.gain.value = 0.5;
-        shTrem.connect(shTremGain).connect(shGain.gain);
-        sh.connect(shGain).connect(master);
-        sh.start(); shTrem.start();
-        this.shimmer = shGain;
-
-        // 每点亮一座信标就多一层和声，星区会越来越“会唱”
-        this.litVoices = [293.66, 349.23, 440, 587.33].map((f) => {
-          const o = ac.createOscillator();
-          o.type = 'sine';
-          o.frequency.value = f;
-          const g = ac.createGain();
-          g.gain.value = 0;
-          o.connect(g).connect(master);
-          o.start();
+        // 每点亮一座信标就多一层和声：D · F# · A · D，始终落在调里
+        this.litVoices = [293.66, 369.99, 440.00, 587.33].map((f, i) => {
+          const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+          const vib = ac.createOscillator(); vib.frequency.value = 0.62 + i * 0.11;
+          const vibAmt = ac.createGain(); vibAmt.gain.value = f * 0.0018;
+          vib.connect(vibAmt).connect(o.frequency); vib.start(now);
+          const g = ac.createGain(); g.gain.value = 0;
+          o.connect(g).connect(this.musicBus);
+          o.start(now);
           return { gain: g };
         });
 
+        // 引擎：低通棕噪声 + 一点低频嗡鸣，推力越大越清楚，但不刺耳
+        const eng = ac.createBufferSource(); eng.buffer = buf; eng.loop = true;
+        const engLp = ac.createBiquadFilter(); engLp.type = 'lowpass'; engLp.frequency.value = 220; engLp.Q.value = 0.6;
+        const engGain = ac.createGain(); engGain.gain.value = 0;
+        eng.connect(engLp).connect(engGain).connect(this.sfxBus);
+        eng.start(now);
+        this.engGain = engGain;
+        this.engFilter = engLp;
+
+        const hum = ac.createOscillator(); hum.type = 'sine'; hum.frequency.value = 49;
+        const hum2 = ac.createOscillator(); hum2.type = 'triangle'; hum2.frequency.value = 98;
+        const humGain = ac.createGain(); humGain.gain.value = 0;
+        hum.connect(humGain); hum2.connect(humGain); humGain.connect(this.sfxBus);
+        hum.start(now); hum2.start(now);
+        this.humGain = humGain;
+
+        // 危险：低频二度微微拍频，慢慢呼吸，而不是尖锐的高音
+        const dTrem = ac.createGain(); dTrem.gain.value = 0.62;
+        const dLp = ac.createBiquadFilter(); dLp.type = 'lowpass'; dLp.frequency.value = 380; dLp.Q.value = 0.7;
+        const dGain = ac.createGain(); dGain.gain.value = 0;
+        dLp.connect(dTrem).connect(dGain).connect(this.sfxBus);
+        const trem = ac.createOscillator(); trem.frequency.value = 0.33;
+        const tremAmt = ac.createGain(); tremAmt.gain.value = 0.32;
+        trem.connect(tremAmt).connect(dTrem.gain); trem.start(now);
+        [55.00, 56.65, 110.00, 220.00].forEach((f, i) => {
+          const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+          const g = ac.createGain(); g.gain.value = i === 3 ? 0.12 : (i === 2 ? 0.3 : 0.5);
+          o.connect(g).connect(dLp); o.start(now);
+        });
+        this.dangerGain = dGain;
+
+        // 音乐时间轴：把未来几分钟的和弦与铃音一次性排好
+        this._nextChord = now + 17.5;
+        this._bellAt = now + 7;
+        this._schedUntil = now;
+        this._scheduleMusic(now + 300);
+
         this.ready = true;
+        this._musicTimer = setInterval(() => {
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          if (this._schedUntil < t + 100) this._scheduleMusic(t + 300);
+        }, 20000);
+
         if (ac.state === 'suspended') ac.resume();
+      }
+
+      // 把 until 之前的和弦变化与铃音排进 AudioParam 时间线
+      _scheduleMusic(until) {
+        const ac = this.ctx;
+        const CHORD_LEN = 17.5;
+        const t0 = ac.currentTime;
+        if (this._nextChord < t0 - 1) {
+          // 标签页睡太久：直接跳到当前应有的和弦，避免补考式扫弦
+          const skip = Math.floor((t0 - this._nextChord) / CHORD_LEN) + 1;
+          this._chord = (this._chord + skip) % this.chords.length;
+          this._nextChord += skip * CHORD_LEN;
+          const notes = this.chords[this._chord];
+          this.padVoices.forEach((v, i) => {
+            v.oscs.forEach((o) => o.frequency.setTargetAtTime(notes[i], t0, 1.2));
+          });
+        }
+        while (this._nextChord < until) {
+          this._chord = (this._chord + 1) % this.chords.length;
+          const when = this._nextChord;
+          const notes = this.chords[this._chord];
+          this.padVoices.forEach((v, i) => {
+            v.oscs.forEach((o) => o.frequency.setTargetAtTime(notes[i], when, 1.8));
+          });
+          this._nextChord += CHORD_LEN;
+        }
+        if (this._bellAt < t0 - 1) this._bellAt = t0 + 3;
+        while (this._bellAt < until) {
+          this._scheduleBell(this._bellAt);
+          this._bellAt += 6.5 + Math.random() * 8.5;
+        }
+        this._schedUntil = until;
+      }
+
+      _scheduleBell(when) {
+        const notes = [587.33, 659.25, 739.99, 880.00, 987.77];
+        const pick = () => notes[Math.floor(Math.random() * notes.length)];
+        const pan = Math.random() * 1.3 - 0.65;
+        this._bellTone(pick(), 0.07, 4.6, when, pan);
+        if (Math.random() < 0.4) {
+          this._bellTone(pick(), 0.045, 5.4, when + 2.4 + Math.random() * 2.2, -pan * 0.7);
+        }
+      }
+
+      _bellTone(freq, vol, dur, when, pan) {
+        const ac = this.ctx;
+        const p = ac.createStereoPanner();
+        p.pan.setValueAtTime(pan, when);
+        const env = ac.createGain();
+        env.gain.setValueAtTime(0.0001, when);
+        env.gain.linearRampToValueAtTime(1, when + 0.05);
+        env.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
+        const out = ac.createGain(); out.gain.value = vol;
+        env.connect(lp).connect(out).connect(p).connect(this.sfxBus);
+        [[1, 1], [2.0, 0.16], [3.01, 0.045]].forEach(([mul, amp]) => {
+          const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = freq * mul;
+          const g = ac.createGain(); g.gain.value = amp;
+          o.connect(g).connect(env);
+          o.start(when); o.stop(when + dur + 0.1);
+        });
       }
 
       resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
 
       setMuted(m) {
         this.muted = m;
-        if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.6, this.ctx.currentTime, 0.08);
+        if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.62, this.ctx.currentTime, 0.08);
         try { localStorage.setItem('spacesong.muted', m ? '1' : '0'); } catch (e) { /* ignore */ }
       }
 
@@ -647,7 +797,7 @@
         if (!this.ready || !this.litVoices) return;
         const t = this.ctx.currentTime;
         this.litVoices.forEach((v, i) => {
-          v.gain.gain.setTargetAtTime(i < n ? 0.03 : 0, t, 1.4);
+          v.gain.gain.setTargetAtTime(i < n ? 0.04 : 0, t, 1.6);
         });
       }
 
@@ -657,8 +807,9 @@
         if (lv === this._eng) return;
         this._eng = lv;
         const t = this.ctx.currentTime;
-        this.engGain.gain.setTargetAtTime(lv * 0.15, t, 0.07);
-        this.engFilter.frequency.setTargetAtTime(240 + lv * 420 + (boost ? 300 : 0), t, 0.1);
+        this.engGain.gain.setTargetAtTime(lv * 0.11, t, 0.1);
+        this.engFilter.frequency.setTargetAtTime(200 + lv * 360 + (boost ? 260 : 0), t, 0.14);
+        this.humGain.gain.setTargetAtTime(lv * (boost ? 0.07 : 0.05), t, 0.12);
       }
 
       danger(v) {
@@ -666,7 +817,7 @@
         const q = Math.round(v * 20) / 20;
         if (q === this._danger) return;
         this._danger = q;
-        this.shimmer.gain.setTargetAtTime(q * q * 0.05, this.ctx.currentTime, 0.35);
+        this.dangerGain.gain.setTargetAtTime(q * q * 0.085, this.ctx.currentTime, 0.5);
       }
 
       ping(freq, dur = 1.2, vol = 0.13, type = 'sine', delay = 0) {
@@ -677,15 +828,15 @@
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g).connect(this.master);
+        o.connect(g).connect(this.sfxBus);
         o.start(t); o.stop(t + dur + 0.05);
 
         const o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.004;
         const g2 = ac.createGain();
         g2.gain.setValueAtTime(0.0001, t);
-        g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.03);
+        g2.gain.exponentialRampToValueAtTime(vol * 0.26, t + 0.03);
         g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.7);
-        o2.connect(g2).connect(this.master);
+        o2.connect(g2).connect(this.sfxBus);
         o2.start(t); o2.stop(t + dur);
       }
 
@@ -699,19 +850,19 @@
         const g = ac.createGain();
         g.gain.setValueAtTime(vol, t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        s.connect(f).connect(g).connect(this.master);
+        s.connect(f).connect(g).connect(this.sfxBus);
         s.start(t); s.stop(t + dur + 0.02);
       }
 
-      thud(mag) { this.burst(0.5, 0.1 + mag * 0.16, 260); this.ping(58, 0.5, 0.12, 'sine'); }
+      thud(mag) { this.burst(0.5, 0.1 + mag * 0.14, 240); this.ping(58, 0.5, 0.11, 'sine'); }
 
       blip(freq = 880) { this.ping(freq, 0.22, 0.07, 'triangle'); }
 
       chime(base = 392) {
-        [1, 1.5, 2, 2.5].forEach((m, i) => this.ping(base * m, 1.7 + i * 0.25, 0.085, 'sine', i * 0.09));
+        [1, 1.5, 2, 2.5].forEach((m, i) => this.ping(base * m, 1.7 + i * 0.25, 0.08, 'sine', i * 0.09));
       }
 
-      pulse() { this.burst(0.6, 0.2, 900, 'highpass'); this.ping(220, 0.5, 0.1, 'sine'); }
+      pulse() { this.burst(0.55, 0.16, 780, 'highpass'); this.ping(220, 0.5, 0.09, 'sine'); }
 
       dock() { this.ping(523.25, 0.4, 0.08, 'sine'); this.ping(659.25, 0.5, 0.07, 'sine', 0.1); }
 
@@ -738,8 +889,9 @@
       maxSpeed: 335,
       boostSpeed: 520,
       drag: 0.13,
-      turnRate: 11,
-      keyTurn: 2.7,
+      // 追尾视角下鼠标不再指向世界坐标，而是像操纵杆一样控制转向速率
+      turnMax: 2.7,
+      turnResponse: 13,
       pulseCost: 12,
       pulseCd: 2.6,
       pulseRadius: 430,
@@ -750,6 +902,7 @@
     };
 
     /* ---------- 3D 渲染器 ---------- */
+    const QUERY = new URLSearchParams(location.search);
     const GL = window.SpacesongGL;
     let GL_OK = !!(GL && GL.supported);
     if (GL_OK) {
@@ -786,7 +939,6 @@
       pressed: new Set(),
       thrustBtn: false,
       aimMode: 'mouse',
-      aimAngle: -Math.PI / 2,
       mouse: { x: 0, y: 0, seen: false },
       pointer: null,
       stick: { x: 0, y: 0, mag: 0 },
@@ -932,6 +1084,24 @@
       input.stick.mag = mag;
     }
 
+    // 鼠标横向偏离屏幕中心的程度 → 转向速率（0 = 直飞）
+    function steerFromMouse() {
+      const half = Math.max(1, view.w * 0.5);
+      const nx = (input.mouse.x - view.w * 0.5) / half;
+      const dead = 0.085;
+      const a = Math.abs(nx);
+      if (a <= dead) return 0;
+      const t = Math.min(1, (a - dead) / (0.94 - dead));
+      return Math.sign(nx) * Math.pow(t, 1.35);
+    }
+
+    function recenterSteer() {
+      input.mouse.x = view.w / 2;
+      input.mouse.y = view.h / 2;
+      input.mouse.seen = true;
+      input.aimMode = 'mouse';
+    }
+
     /* ==========================================================
        世界生成
        ========================================================== */
@@ -978,7 +1148,7 @@
 
       g.player = {
         x: cx, y: cy, vx: 0, vy: 0,
-        angle: -Math.PI / 2, aim: -Math.PI / 2,
+        angle: -Math.PI / 2, aim: -Math.PI / 2, yawRate: 0,
         o2: 100, fuel: 100, hull: 100,
         o2Max: 100, fuelMax: 100, hullMax: 100,
         ore: 0,
@@ -1211,25 +1381,29 @@
       g.elapsed += dt;
       const p = g.player;
 
-      /* --- 瞄准 --- */
+      /* --- 转向：鼠标指针偏离准星多少，就以多快的角速度转向 --- */
       const A = input.keys.has('KeyA') || input.keys.has('ArrowLeft');
       const D = input.keys.has('KeyD') || input.keys.has('ArrowRight');
       if (A || D) input.aimMode = 'keys';
-      if (input.aimMode === 'keys') {
-        input.aimAngle += ((D ? 1 : 0) - (A ? 1 : 0)) * CFG.keyTurn * dt;
-        p.aim = input.aimAngle;
-      } else {
-        const hit = GL_OK ? GL.groundAt(input.mouse.x, input.mouse.y) : null;
-        if (hit) {
-          p.aim = Math.atan2(hit.y - p.y, hit.x - p.x);
-          input.aimAngle = p.aim;
-        }
+
+      let steer = 0;
+      if (A || D) {
+        steer = (D ? 1 : 0) - (A ? 1 : 0);
+      } else if (input.aimMode === 'mouse' && input.mouse.seen) {
+        steer = steerFromMouse();
       }
-      if (input.stick.mag > 0.28) {
-        p.aim = Math.atan2(input.stick.y, input.stick.x);
-        input.aimAngle = p.aim;
+      if (input.stick.mag > 0.22) {
+        const tx = input.stick.x;
+        const dead = 0.16;
+        const sx = Math.abs(tx) <= dead ? 0 : Math.sign(tx) * Math.min(1, (Math.abs(tx) - dead) / (0.86 - dead));
+        steer = sx * (0.35 + 0.65 * input.stick.mag);
       }
-      p.angle += wrapAngle(p.aim - p.angle) * (1 - Math.exp(-CFG.turnRate * dt));
+
+      const targetRate = steer * CFG.turnMax;
+      p.yawRate += (targetRate - p.yawRate) * (1 - Math.exp(-CFG.turnResponse * dt));
+      p.angle = wrapAngle(p.angle + p.yawRate * dt);
+      p.aim = p.angle;
+      p.steer = steer;
 
       /* --- 推进 --- */
       const boostKey = input.keys.has('Space') || input.keys.has('ShiftLeft');
@@ -1780,6 +1954,42 @@
       ctx.restore();
     }
 
+    // 追尾视角：屏幕中心即航向，两侧弧线显示当前转向输入
+    function drawFlightReticle(w, h, p) {
+      const steer = clamp(p.steer || 0, -1, 1);
+      const s = Math.abs(steer);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.strokeStyle = 'rgba(170,230,255,.38)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(200,245,255,.5)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.2, 0, TAU);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 7.5, Math.sin(a) * 7.5);
+        ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
+        ctx.stroke();
+      }
+      if (s > 0.02) {
+        const dir = steer > 0 ? 0 : Math.PI;
+        ctx.strokeStyle = `rgba(127,230,255,${0.16 + s * 0.45})`;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 18 + i * 6, dir - 0.30 - s * 0.16, dir + 0.30 + s * 0.16);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     /* ==========================================================
        HUD
        ========================================================== */
@@ -1823,8 +2033,7 @@
       const by = padT + 6;
       ctx.font = `600 9px ${MONO}`;
       ctx.fillStyle = 'rgba(127,230,255,.5)';
-      ctx.fillText('BEACONS', bx, by);
-      for (let i = 0; i < 4; i++) {
+      ctx.fillText('BEACONS', bx, by);      for (let i = 0; i < 4; i++) {
         const lit = i < g.lit;
         ctx.save();
         ctx.translate(bx + i * 18 + 5, by + 16);
@@ -1888,6 +2097,19 @@
       ctx.fillStyle = 'rgba(201,182,255,.9)';
       ctx.fillText(`◆ ${p.ore}`, bx, barBase - 100);
 
+      // 航向准星与转向反馈
+      if (g.mode === 'playing') {
+        drawFlightReticle(w, h, p);
+        if (!touchMode && g.elapsed < 10) {
+          const ha = Math.min(1, (10 - g.elapsed) / 2.5) * 0.5;
+          ctx.textAlign = 'center';
+          ctx.font = `10px ${MONO}`;
+          ctx.fillStyle = `rgba(170,220,240,${ha})`;
+          ctx.fillText('移动鼠标转向 · 指针靠近准星中央即直飞', w / 2, h / 2 + 34);
+          ctx.textAlign = 'left';
+        }
+      }
+
       // 小地图
       syncFog(g);
       const size = clamp(Math.min(w, h) * 0.17, 100, 168);
@@ -1927,6 +2149,16 @@
       ctx.arc(mx + p.x * sx, my + p.y * sx, 3.2, 0, TAU);
       ctx.fillStyle = '#ff9db4';
       ctx.fill();
+
+      // 机头方向
+      const hx = mx + p.x * sx;
+      const hy = my + p.y * sx;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx + Math.cos(p.angle) * 11, hy + Math.sin(p.angle) * 11);
+      ctx.strokeStyle = 'rgba(255,157,180,.8)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       ctx.restore();
 
       ctx.textAlign = 'right';
@@ -1965,20 +2197,34 @@
         }
       }
       if (target) {
-        const tp = GL_OK
-          ? GL.project(target.x, target.y)
-          : { x: w / 2 + (target.x - g.cam.x) * view.zoom, y: h / 2 + (target.y - g.cam.y) * view.zoom };
-        const tx = tp.x;
-        const ty = tp.y;
         const margin = 78;
-        if (tx < margin || tx > w - margin || ty < margin || ty > h - margin) {
-          const ang = Math.atan2(ty - h / 2, tx - w / 2);
-          const rx = w / 2 - margin;
-          const ry = h / 2 - margin;
-          const t = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
-          const ax = w / 2 + Math.cos(ang) * t;
-          const ay = h / 2 + Math.sin(ang) * t;
+        const rx = w / 2 - margin;
+        const ry = h / 2 - margin;
+        let ax = 0;
+        let ay = 0;
+        let ang = 0;
+        let showArrow = false;
 
+        if (GL_OK) {
+          const tp = GL.project(target.x, target.y);
+          if (tp.behind) {
+            // 目标在镜头后方：用相机航向算出方位角，贴在屏幕边缘
+            const rel = wrapAngle(Math.atan2(target.y - p.y, target.x - p.x) - (GL.camYaw ? GL.camYaw() : 0));
+            ang = rel - Math.PI / 2;
+            const t = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
+            ax = w / 2 + Math.cos(ang) * t;
+            ay = h / 2 + Math.sin(ang) * t;
+            showArrow = true;
+          } else if (tp.x < margin || tp.x > w - margin || tp.y < margin || tp.y > h - margin) {
+            ang = Math.atan2(tp.y - h / 2, tp.x - w / 2);
+            const t = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
+            ax = w / 2 + Math.cos(ang) * t;
+            ay = h / 2 + Math.sin(ang) * t;
+            showArrow = true;
+          }
+        }
+
+        if (showArrow) {
           ctx.save();
           ctx.translate(ax, ay);
           ctx.rotate(ang);
@@ -2001,12 +2247,12 @@
         }
       }
 
-      // 交互提示
+      // 交互提示（放在左下角，避免压住近景里的飞船）
       if (g.inter) {
         const pw = 224;
         const ph = 42;
-        const px0 = w / 2 - pw / 2;
-        const py0 = h - padB - 84;
+        const px0 = padL;
+        const py0 = barBase - 188;
 
         ctx.fillStyle = 'rgba(6,14,24,.74)';
         rrect(px0, py0, pw, ph, 10);
@@ -2048,11 +2294,11 @@
         ctx.textAlign = 'center';
         ctx.font = `11px ${MONO}`;
         ctx.fillStyle = `rgba(255,180,200,${a})`;
-        ctx.fillText(warn, w / 2, h - padB - 100, w - padL - padR);
+        ctx.fillText(warn, w / 2, h / 2 + 66, w - padL - padR);
         ctx.textAlign = 'left';
       }
 
-      // 传输字幕
+      // 传输字幕（放在上方，避免压住近景里的飞船）
       if (g.loreT > 0 && g.lore) {
         const shown = Math.min(g.lore.length, Math.floor((g.loreDur - g.loreT) * 24));
         const text = g.lore.slice(0, shown);
@@ -2060,7 +2306,7 @@
         ctx.textAlign = 'center';
         ctx.font = `italic 15px ${SERIF}`;
         ctx.fillStyle = `rgba(206,228,248,${a})`;
-        ctx.fillText(text, w / 2, h - padB - 152, w - padL - padR);
+        ctx.fillText(text, w / 2, padT + 58, w - padL - padR);
         ctx.textAlign = 'left';
       }
 
@@ -2120,19 +2366,6 @@
           if (sp.visible) drawRingProgress(sp.x, sp.y, GL.screenRadius(b.x, b.y, 84), b.prog, 'rgba(127,246,255,.95)');
         }
 
-        const pz = clamp(p.noiseEff, 0, 1);
-        if (pz > 0.02) {
-          const sp = GL.project(p.x, p.y);
-          ctx.save();
-          ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.arc(sp.x, sp.y, GL.screenRadius(p.x, p.y, 30), -Math.PI / 2, -Math.PI / 2 + TAU * pz);
-          ctx.strokeStyle = pz > 0.62 ? 'rgba(255,124,156,.55)' : 'rgba(127,230,255,.4)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.restore();
-        }
-
         for (const s of g.stations) {
           if (g.inter && g.inter.obj === s) continue;
           const sp = GL.project(s.x, s.y);
@@ -2143,6 +2376,7 @@
           ctx.fillStyle = 'rgba(127,230,255,.55)';
           ctx.fillText('RELAY-9 · 补给站', sp.x, sp.y + rr + 14);
         }
+
         if (g.gate && g.gateOpen) {
           const sp = GL.project(g.gate.x, g.gate.y);
           if (sp.visible) {
@@ -2201,16 +2435,17 @@
     ];
 
     function startRun() {
-      game = newGame((Math.random() * 1e9) | 0);
+      const seedParam = parseInt(QUERY.get('seed'), 10);
+      game = newGame(Number.isFinite(seedParam) ? seedParam : (Math.random() * 1e9) | 0);
       if (GL_OK) GL.buildWorld(game);
       input.keys.clear();
       input.pressed.clear();
       input.thrustBtn = false;
-      input.aimAngle = game.player.angle;
-      if (!input.mouse.seen) {
-        input.mouse.x = view.w / 2;
-        input.mouse.y = view.h / 2 - 120;
-      }
+      input.aimMode = 'mouse';
+      // 开局把转向基准放回屏幕中央，避免光标停在按钮上造成原地打转
+      input.mouse.x = view.w / 2;
+      input.mouse.y = view.h / 2;
+      input.mouse.seen = true;
       sound.init();
       sound.resume();
       sound.engine(0, false);
@@ -2472,12 +2707,18 @@
       if (!game) return;
       if (v === 'restart') { startRun(); return; }
       if (v === 'quit') { toTitle(); return; }
-      if (game.mode === 'paused') game.mode = 'playing';
+      if (game.mode === 'paused') {
+        game.mode = 'playing';
+        recenterSteer();
+      }
     });
 
     dlgStation.addEventListener('close', () => {
       dlgStation.returnValue = '';
-      if (game && game.mode === 'docked') game.mode = 'playing';
+      if (game && game.mode === 'docked') {
+        game.mode = 'playing';
+        recenterSteer();
+      }
     });
 
     dlgEnd.addEventListener('close', () => {
@@ -2536,13 +2777,22 @@
     window.__spacesong = {
       get game() { return game; },
       get view() { return view; },
+      get sound() { return sound; },
       input,
       CFG,
       start: startRun,
       errors: window.__ssErrors,
     };
     updateBestLine();
-    if (GL_OK) {
+    if (GL_OK && QUERY.has('autostart')) {
+      if (dlgTitle.open) dlgTitle.close();
+      startRun();
+      const drive = QUERY.get('drive');
+      if (drive) {
+        input.keys.add('KeyW');
+        if (drive === 'boost') input.keys.add('ShiftLeft');
+      }
+    } else if (GL_OK) {
       dlgTitle.showModal();
       announce('SPACESONG。点亮四座信标，穿过星门。');
     } else {
