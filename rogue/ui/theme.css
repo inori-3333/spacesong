@@ -1,0 +1,515 @@
+/* ============================================================================
+   SPACESONG · Illustrated Expedition Design System
+   Tactile Materiality: Burnished Brass, Aged Parchment, Velvet & Iron Slate
+   (Shared by rogue.html and classic index.html dialogs)
+   ============================================================================ */
+:root {
+  /* Atmospheric Nocturne & Twilight Indigo (Chrono Ark mood) */
+  --bg-void: #0a0d16;
+  --bg-abyss: #111624;
+  --bg-scrim: rgba(7, 9, 16, 0.80);
+
+  /* Sculpted Iron / Slate / Velvet Surfaces */
+  --slate-deep: #141926;
+  --slate-mid: #1c2233;
+  --slate-raise: #252c40;
+  --velvet-dark: #1d1522;
+  --velvet-wine: #2b1824;
+
+  /* Aged Parchment / Vellum (Slay the Spire signature) */
+  --vellum-light: #efe2c6;
+  --vellum-mid: #dfd0ae;
+  --vellum-edge: #bea67e;
+  --vellum-burn: #8f724d;
+  --ink-sepia: #261b12;
+  --ink-sepia-soft: #594430;
+
+  /* Typography Inks on Dark Slate */
+  --ink-primary: #f4ead6;
+  --ink-secondary: #cec3ae;
+  --ink-muted: #9c9282;
+
+  /* Metallic Trim & Narrative Pigments */
+  --brass: #c9974c;
+  --brass-dark: #634620;
+  --gold: #f1cf87;
+  --gold-bright: #ffe6ab;
+  --crimson: #c24253;
+  --crimson-bright: #ee7483;
+  --ember: #e3873f;
+  --ember-bright: #ffc174;
+  --emerald: #57aa74;
+  --emerald-bright: #90dfa9;
+  --amethyst: #8e73cc;
+  --amethyst-bright: #c5b0fc;
+  --salt: #5ca8b6;
+  --salt-bright: #96dce7;
+
+  /* Backward-compatible semantic aliases */
+  --surface-0: rgba(20, 25, 38, 0.96);
+  --surface-1: #181e2c;
+  --surface-2: #22293b;
+  --accent-cyan: #76bcc9;
+  --accent-amber: #f1cf87;
+  --accent-crimson: #e06b7b;
+  --accent-violet: #b69ef5;
+  --accent-emerald: #88d8a2;
+  --line-dim: rgba(201, 151, 76, 0.24);
+  --line-mid: rgba(201, 151, 76, 0.50);
+  --line-hot: rgba(241, 207, 135, 0.88);
+
+  --font-display: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-display);
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Subtle organic SVG noise data-URI for paper & patina grain */
+  --grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  --z-gl: 0;
+  --z-hud: 1;
+  --z-screen: 10;
+  --z-topbar: 20;
+  --z-drawer: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-void);
+  color: var(--ink-primary);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.serif { font-family: var(--font-display); }
+
+/* ---------- Sculpted Brass & Slate Ornate Frame (Chrono Ark × Spire) ---------- */
+.ark-panel,
+.tac-frame {
+  --frame-trim: rgba(201, 151, 76, 0.56);
+  --frame-glow: rgba(241, 207, 135, 0.16);
+  position: relative;
+  border-radius: 6px;
+  border: 2px solid #2b2419;
+  background:
+    var(--grain-svg),
+    radial-gradient(circle at 50% 0%, rgba(241, 207, 135, 0.08), transparent 56%),
+    linear-gradient(180deg, #212738 0%, #161b28 45%, #111521 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.82),
+    inset 0 0 0 1px var(--frame-trim),
+    inset 0 1px 0 rgba(255, 236, 194, 0.24),
+    inset 0 -8px 24px rgba(0, 0, 0, 0.48);
+}
+
+/* Inner gilded corner & fillet line */
+.ark-panel::before,
+.tac-frame::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(201, 151, 76, 0.18);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Four small tarnished brass corner rivets */
+.ark-panel::after,
+.tac-frame::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle, #e5be75 0 1.6px, #473215 1.8px 2.8px, transparent 3px) 0 0 / 10px 10px no-repeat,
+    radial-gradient(circle, #e5be75 0 1.6px, #473215 1.8px 2.8px, transparent 3px) 100% 0 / 10px 10px no-repeat,
+    radial-gradient(circle, #e5be75 0 1.6px, #473215 1.8px 2.8px, transparent 3px) 0 100% / 10px 10px no-repeat,
+    radial-gradient(circle, #e5be75 0 1.6px, #473215 1.8px 2.8px, transparent 3px) 100% 100% / 10px 10px no-repeat;
+  opacity: 0.72;
+}
+
+.ark-panel.amber, .tac-frame.amber { --frame-trim: rgba(235, 168, 76, 0.68); }
+.ark-panel.crimson, .tac-frame.crimson { --frame-trim: rgba(210, 82, 100, 0.68); }
+.ark-panel.violet, .tac-frame.violet { --frame-trim: rgba(162, 134, 224, 0.64); }
+.ark-panel.emerald, .tac-frame.emerald { --frame-trim: rgba(112, 198, 142, 0.62); }
+
+/* Parchment Vellum Panel (used inside Event / Codex / Map notes) */
+.vellum-sheet {
+  position: relative;
+  color: var(--ink-sepia);
+  border-radius: 5px;
+  border: 2px solid #594328;
+  background:
+    var(--grain-svg),
+    radial-gradient(ellipse at 50% 45%, rgba(255, 248, 228, 0.42), rgba(166, 135, 91, 0.34) 92%),
+    linear-gradient(175deg, #efe2c5 0%, #e1cfa9 58%, #ceb78b 100%);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.72),
+    inset 0 0 28px rgba(102, 73, 39, 0.32),
+    inset 0 1px 0 rgba(255, 252, 240, 0.65);
+}
+
+/* Ornamental Section Ribbon / Chapter Heading (NO AI // monospace labels) */
+.ark-eyebrow,
+.tac-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+.ark-eyebrow::before,
+.tac-kicker::before {
+  content: "◆";
+  font-size: 9px;
+  color: var(--brass);
+  line-height: 1;
+}
+.ark-eyebrow.crimson, .tac-kicker.crimson { color: var(--crimson-bright); }
+.ark-eyebrow.crimson::before, .tac-kicker.crimson::before { color: var(--crimson-bright); }
+.ark-eyebrow.amber, .tac-kicker.amber { color: var(--ember-bright); }
+.ark-eyebrow.violet, .tac-kicker.violet { color: var(--amethyst-bright); }
+.ark-eyebrow.emerald, .tac-kicker.emerald { color: var(--emerald-bright); }
+
+.ornate-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--brass);
+  font-size: 10px;
+  margin: 6px 0;
+}
+.ornate-rule::before,
+.ornate-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 151, 76, 0.62), transparent);
+}
+
+/* ---------- Physical Sculpted Buttons (StS Beveled Plaques & Ribbons) ---------- */
+.ark-btn,
+.tac-btn {
+  --btn-rim: #8f6b35;
+  --btn-hi: rgba(255, 232, 184, 0.25);
+  --btn-top: #343a4d;
+  --btn-bot: #1b1f2c;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--btn-rim);
+  background:
+    var(--grain-svg),
+    linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 var(--btn-hi),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, border-color 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ark-btn svg,
+.tac-btn svg,
+.ss-ico {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.ark-btn.icon-only,
+.tac-btn.icon-only {
+  min-width: 36px;
+  padding: 6px 10px;
+}
+
+.ark-btn.primary,
+.tac-btn.primary {
+  --btn-rim: #c9974c;
+  --btn-top: #523b20;
+  --btn-bot: #2b1d10;
+  --btn-hi: rgba(255, 224, 152, 0.42);
+  color: #fff2d6;
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.ark-btn.amber,
+.tac-btn.amber {
+  --btn-rim: #d1913f;
+  --btn-top: #5c3a1a;
+  --btn-bot: #2d1b0c;
+  color: #ffefd0;
+}
+
+.ark-btn.emerald,
+.tac-btn.emerald {
+  --btn-rim: #5da675;
+  --btn-top: #224432;
+  --btn-bot: #12261c;
+  color: #e4ffed;
+}
+
+.ark-btn.danger,
+.tac-btn.danger {
+  --btn-rim: #b84858;
+  --btn-top: #522029;
+  --btn-bot: #290e14;
+  color: #ffe2e6;
+}
+
+.ark-btn.ghost,
+.tac-btn.ghost {
+  --btn-rim: rgba(176, 146, 98, 0.34);
+  --btn-top: rgba(34, 39, 54, 0.88);
+  --btn-bot: rgba(20, 24, 35, 0.92);
+  color: var(--ink-secondary);
+}
+
+.ark-btn.parchment,
+.tac-btn.parchment {
+  --btn-rim: #6b4e2b;
+  --btn-top: #eadab8;
+  --btn-bot: #cbb489;
+  --btn-hi: rgba(255, 250, 236, 0.72);
+  color: #291c11;
+  text-shadow: none;
+}
+
+.ark-btn.sm,
+.tac-btn.sm {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.ark-btn:hover:not(:disabled),
+.tac-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  filter: brightness(1.12);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.68),
+    0 0 14px rgba(241, 207, 135, 0.22),
+    inset 0 1px 0 rgba(255, 240, 200, 0.45);
+  transform: translateY(-1px);
+}
+.ark-btn.danger:hover:not(:disabled),
+.tac-btn.danger:hover:not(:disabled) {
+  border-color: var(--crimson-bright);
+  box-shadow: 0 6px 16px rgba(194, 66, 83, 0.32), inset 0 1px 0 rgba(255, 210, 218, 0.36);
+}
+.ark-btn:active:not(:disabled),
+.tac-btn:active:not(:disabled) { transform: translateY(1px); }
+.ark-btn:focus-visible,
+.tac-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ark-btn:disabled,
+.tac-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+/* ---------- Chrono Ark Diamond Cost Gem ---------- */
+.ark-gem {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.ark-gem::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  border: 1.5px solid #f4d695;
+  background: linear-gradient(135deg, #569ab3 0%, #24506a 55%, #162e42 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.42);
+}
+.ark-gem.amber::before {
+  background: linear-gradient(135deg, #ebb25c 0%, #9b5b21 60%, #522d0d 100%);
+}
+.ark-gem.violet::before {
+  background: linear-gradient(135deg, #ab8ef0 0%, #583a94 60%, #2c1b4f 100%);
+}
+.ark-gem.crimson::before {
+  background: linear-gradient(135deg, #df6678 0%, #862536 60%, #441019 100%);
+}
+.ark-gem > span {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: #fffaf0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  line-height: 1;
+}
+
+/* ---------- Badges, Tags & Keycaps ---------- */
+.tac-pill,
+.ark-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 3px;
+  border: 1px solid rgba(201, 151, 76, 0.36);
+  background: rgba(18, 22, 34, 0.92);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.tac-pill.cyan, .ark-badge.salt { border-color: rgba(118, 188, 201, 0.5); color: var(--salt-bright); }
+.tac-pill.amber, .ark-badge.amber { border-color: rgba(241, 207, 135, 0.55); color: var(--gold); }
+.tac-pill.crimson, .ark-badge.crimson { border-color: rgba(224, 107, 123, 0.55); color: var(--crimson-bright); }
+.tac-pill.violet, .ark-badge.violet { border-color: rgba(182, 158, 245, 0.55); color: var(--amethyst-bright); }
+.tac-pill.emerald, .ark-badge.emerald { border-color: rgba(136, 216, 162, 0.55); color: var(--emerald-bright); }
+
+/* Wax Stamp */
+.wax-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid #751f2b;
+  background: radial-gradient(circle at 35% 30%, #dc6372, #9b2a39 70%, #651621 100%);
+  color: #ffecee;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 220, 225, 0.42);
+}
+
+kbd.tac-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid #6b5332;
+  border-bottom-width: 2.5px;
+  background: linear-gradient(180deg, #2b2722 0%, #1c1915 100%);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* ---------- Atmospheric Scrim (no sterile blue grid) ---------- */
+.tac-grid-scrim {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(24, 20, 38, 0.42), rgba(7, 9, 15, 0.90) 84%);
+}
+
+/* ---------- Scrollbars ---------- */
+.tac-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+.tac-scroll::-webkit-scrollbar-track { background: rgba(10, 13, 22, 0.72); }
+.tac-scroll::-webkit-scrollbar-thumb {
+  background: rgba(201, 151, 76, 0.34);
+  border-radius: 4px;
+}
+.tac-scroll::-webkit-scrollbar-thumb:hover { background: rgba(241, 207, 135, 0.58); }
+
+/* ---------- Chronicle Toasts ---------- */
+#toast-layer {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + var(--safe-b));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 7px;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  width: max-content;
+  max-width: min(520px, 88vw);
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 5px;
+  border: 1.5px solid #8a6a38;
+  border-left: 4px solid var(--brass);
+  background:
+    var(--grain-svg),
+    linear-gradient(180deg, #232737, #151824);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  animation: arkToastIn 0.2s ease both;
+}
+.toast.amber { border-color: #c99242; border-left-color: var(--gold); color: #fff0cf; }
+.toast.rose, .toast.crimson { border-color: #b24354; border-left-color: var(--crimson-bright); color: #ffe0e5; }
+.toast.emerald { border-color: #4f9468; border-left-color: var(--emerald-bright); color: #e2ffec; }
+
+@keyframes arkToastIn {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

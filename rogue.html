@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>SPACESONG ROGUE · 太空挽歌</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23121624'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23c9974c' stroke-width='1.8'/%3E%3Cpath d='M16 7l4 9-4 9-4-9z' fill='%23f1cf87'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="rogue/ui/theme.css?v=7" />
+<link rel="stylesheet" href="rogue/ui/screens.css?v=7" />
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="hud" aria-hidden="true"></canvas>
+
+  <header id="run-topbar" aria-label="航行状态顶栏"></header>
+
+  <div id="ui">
+    <section id="screen-title" class="screen active"></section>
+    <section id="screen-shipyard" class="screen"></section>
+    <section id="screen-map" class="screen with-topbar"></section>
+    <section id="screen-reward" class="screen with-topbar"></section>
+    <section id="screen-shop" class="screen with-topbar"></section>
+    <section id="screen-rest" class="screen with-topbar"></section>
+    <section id="screen-event" class="screen with-topbar"></section>
+    <section id="screen-pause" class="screen with-topbar tac-grid-scrim"></section>
+    <section id="screen-end" class="screen"></section>
+  </div>
+
+  <div id="ship-drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="ship-drawer" class="ship-drawer" aria-label="飞船配置与货舱详情">
+    <div class="drawer-head">
+      <div>
+        <p class="ark-eyebrow">舰船手账</p>
+        <h2>飞船配置与货舱</h2>
+      </div>
+      <button id="ship-drawer-close" class="tac-btn sm ghost" type="button">关闭 [Tab]</button>
+    </div>
+    <div id="ship-drawer-body" class="drawer-body tac-scroll"></div>
+  </aside>
+
+  <div id="map-peek-modal" class="tac-modal-layer tac-grid-scrim" role="dialog" aria-modal="true" aria-labelledby="map-peek-title">
+    <div class="tac-frame tac-modal-box">
+      <div class="tac-modal-head">
+        <div>
+          <p class="ark-eyebrow">海图侦察</p>
+          <h2 id="map-peek-title" style="margin:4px 0 0;font-size:18px;font-family:var(--font-display);color:var(--gold-bright);">星区航道图</h2>
+        </div>
+        <button id="map-peek-close" class="tac-btn sm ghost" type="button">关闭 [Esc]</button>
+      </div>
+      <div id="map-peek-body" class="tac-modal-body tac-scroll"></div>
+    </div>
+  </div>
+
+  <div id="system-modal" class="tac-modal-layer tac-grid-scrim" role="dialog" aria-modal="true" aria-label="系统面板"></div>
+
+  <div id="confirm-modal" class="tac-modal-layer tac-grid-scrim" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="tac-frame crimson tac-modal-box narrow" style="padding:22px 24px;gap:14px;">
+      <p id="confirm-kicker" class="ark-eyebrow crimson">确认抉择</p>
+      <h2 id="confirm-title" style="margin:0;font-size:20px;font-family:var(--font-display);color:var(--gold-bright);">确认操作</h2>
+      <p id="confirm-body" style="margin:0;color:var(--ink-secondary);font-size:13.5px;line-height:1.7;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+        <button id="confirm-cancel" class="tac-btn sm ghost" type="button">取消</button>
+        <button id="confirm-ok" class="tac-btn sm danger" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-layer"></div>
+
+  <noscript><p style="padding:24px;font-family:monospace;">这个游戏需要 JavaScript。</p></noscript>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="gl3d.js"></script>
+  <script src="models/sky.js"></script>
+  <script src="models/ship.js"></script>
+  <script src="models/structures.js"></script>
+  <script src="models/debris.js"></script>
+  <script src="models/wraith.js"></script>
+  <script src="models/enemies.js"></script>
+  <script src="models/modules.js"></script>
+
+  <script src="rogue/util.js"></script>
+  <script src="rogue/qte.js"></script>
+  <script src="rogue/modules.js"></script>
+  <script src="rogue/meta.js"></script>
+  <script src="rogue/combat.js"></script>
+  <script src="rogue/map.js"></script>
+  <script src="rogue/world.js"></script>
+  <script src="rogue/hud.js"></script>
+  <script src="rogue/audio.js"></script>
+  <script src="rogue/ui/icons.js?v=7"></script>
+  <script src="rogue/ui/chrome.js?v=7"></script>
+  <script src="rogue/ui/title.js?v=7"></script>
+  <script src="rogue/ui/shipyard.js?v=7"></script>
+  <script src="rogue/ui/map_view.js?v=7"></script>
+  <script src="rogue/ui/nodes.js?v=7"></script>
+  <script src="rogue/ui.js?v=7"></script>
+  <script src="rogue/main.js"></script>
+</body>
+</html>
